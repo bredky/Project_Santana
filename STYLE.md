@@ -4,7 +4,7 @@
 
 ### Variables & Functions
 - Java: camelCase
-- C (and similar languages): snake_case
+- C (and others such as Python, SQL): snake_case
 - Follow the standard conventions of the language being used.
 - Use descriptive names. Avoid single-letter variables (except simple loop counters).
 
