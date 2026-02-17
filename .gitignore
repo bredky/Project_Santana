@@ -1,2 +1,33 @@
 .DS_Store
+
+# Java
+*.class
+
+# Package Files
+*.jar
+*.war
+*.ear
 *.zip
+*.tar.gz
+
+# Gradle
+.gradle/
+/build/
+gradle-app.setting
+.gradletasknamecache
+shims/
+gradle-daemon.log
+.gradle-jvm-crash-logs/
+!gradle-wrapper.jar
+
+# Python
+__pycache__/
+venv/
+
+# IDEs
+.idea/
+.vscode/
+.metadata
+.classpath
+.project
+.settings/
