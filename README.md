@@ -43,7 +43,7 @@ graph TD
 
     %% -- REMOTE CLOUD TIER --
     subgraph Cloud_VM ["Remote Linux VM (The Archive)"]
-        style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+        style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px, color: black
         
         RemoteAPI["Spring Boot API<br/>(Java 17)"]
         RemoteDB[("Remote MySQL<br/>(Docker)")]
@@ -53,17 +53,17 @@ graph TD
 
     %% -- EDGE TIER --
     subgraph Raspberry_Pi ["Raspberry Pi 5 (The Device)"]
-        style Raspberry_Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+        style Raspberry_Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px, color: black
 
         %% -- LOCAL DOCKER --
         subgraph Local_Docker ["Docker Engine"]
-            style Local_Docker fill:#ffffff,stroke:#666,stroke-dasharray: 5 5
+            style Local_Docker fill:#ffffff,stroke:#666,stroke-dasharray: 5 5, color: black
             LocalDB[("Local MySQL")]
         end
 
         %% -- JAVA MANAGER PROCESS --
         subgraph Java_Manager ["Application B: Manager (Java Spring Boot)"]
-            style Java_Manager fill:#fff3e0,stroke:#e65100,stroke-width:2px
+            style Java_Manager fill:#fff3e0,stroke:#e65100,stroke-width:2px, color: black
             
             LocalWeb["Web Dashboard<br/>(Thymeleaf / Controllers)"]
             SyncTask["Sync Service<br/>(@Scheduled Task)"]
@@ -76,7 +76,7 @@ graph TD
 
         %% -- PYTHON CORE PROCESS --
         subgraph Python_Core ["Application A: Core (Python 3)"]
-            style Python_Core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+            style Python_Core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px, color: black
             
             PythonAPI["Internal REST API Server<br/>(FastAPI)"]
             ControlLoop["Audio & Motor Logic<br/>(RMS Volume / Adafruit)"]
