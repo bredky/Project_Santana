@@ -54,10 +54,45 @@ def pid_i_test():
 
     # Test successful.
 
+# Test d gain of PID controller.
+def pid_d_test():
+    # Initialize pid with gains 0, 0, 1.
+    pid1 = Pid(0, 0, 1)
+
+    # Test response to different errors.
+    assert pid1.step(0, 0) == 0
+    assert pid1.step(0, 1) == 0
+    assert pid1.step(5, 2) == -5
+    assert pid1.step(5, 3) == 0
+    assert pid1.step(0, 4) == 5
+    assert pid1.step(0, 5) == 0
+    assert pid1.step(-5, 6) == 5
+    assert pid1.step(-5, 7) == 0
+    assert pid1.step(0, 8) == -5
+    assert pid1.step(0, 0) == 0
+
+    # Initialize pid with gains 0, 0, 5
+    pid2 = Pid(0, 0, 5)
+
+    # Test response to different errors.
+    assert pid2.step(0, 0) == 0
+    assert pid2.step(0, 1) == 0
+    assert pid2.step(5, 2) == -25
+    assert pid2.step(5, 3) == 0
+    assert pid2.step(0, 4) == 25
+    assert pid2.step(0, 5) == 0
+    assert pid2.step(-5, 6) == 25
+    assert pid2.step(-5, 7) == 0
+    assert pid2.step(0, 8) == -25
+    assert pid2.step(0, 0) == 0
+
+    # Test successful.
+
 def main():
     # Run tests.
     pid_p_test()
     pid_i_test()
+    pid_d_test()
 
     print("All tests passed successfully.")
     
