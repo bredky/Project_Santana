@@ -2,23 +2,23 @@ from pid import Pid
 
 # Controller class. Implements cascaded pid control logic for a single motor, encoder, and pitch input.
 class Controller:
-    def __init__(self, pitch_kp : float, pitch_ki : float, pitch_kd : float, velocity_kp : float, velocity_ki : float, velocity_kd : float):
+    def __init__(self, pitchKp : float, pitchKi : float, pitchKd : float, velocityKp : float, velocityKi : float, velocityKd : float):
         # Create pitch and velocity PIDs.
-        self.pitchPid = Pid(pitch_kp, pitch_ki, pitch_kd)
-        self.velocityPid = Pid(velocity_kp, velocity_ki, velocity_kd)
+        self._pitchPid = Pid(pitchKp, pitchKi, pitchKd)
+        self._velocityPid = Pid(velocityKp, velocityKi, velocityKd)
 
     # Perform a control step. Inputs desired and measured pitch in Hz, measured motor velocity in rad/s, time in seconds.
     # Outputs a control signal to motor in amps.
-    def step(self, desired_pitch_hz, measured_pitch_hz, measured_motor_velocity_rad_s, time_s):
+    def step(self, desiredPitchHz, measuredPitchHz, measuredMotorVelocityRadS, timeS):
         # Calculate pitch error.
-        error_pitch_hz = desired_pitch_hz - measured_pitch_hz
+        errorPitchHz = desiredPitchHz - measuredPitchHz
 
         # Get desired velocity from pitch pid.
-        desired_motor_velocity_rad_s = self.pitchPid.step(error_pitch_hz, time_s)
+        desiredMotorVelocityRadS = self._pitchPid.step(errorPitchHz, timeS)
 
         # Calculate velocity error.
-        error_motor_velocity_rad_s = desired_motor_velocity_rad_s - measured_motor_velocity_rad_s
+        errorMotorVelocityRadS = desiredMotorVelocityRadS - measuredMotorVelocityRadS
 
         # Return control signal in amps.
-        return self.velocityPid.step(error_motor_velocity_rad_s, time_s)
+        return self._velocityPid.step(errorMotorVelocityRadS, timeS)
 
