@@ -33,7 +33,7 @@ Customer 3: Performer who needs a fast way to change tunings on stage
 
 #### Flowchart
 
-#### System Architecture Diagram
+### System Architecture Diagram
 
 ```mermaid
 graph TD
@@ -110,67 +110,54 @@ graph TD
 ```
 
 ### Repo Structure
-Project_11/
-├── .gitignore             # Git ignore (Binary objects, OS files)
-├── .gitlab-ci.yml         # CI/CD Pipelines
-├── README.md              # Project Specification
-├── ROLES.md               # Weekly Assignments (Scrum Master / Product Owner)
-├── SKELETON.md            # This structure doc
-├── STYLE.md               # Coding Standards & Setup Guide
-├── logo.png               # Team Logo
-├── docker-compose.prod.yml # Orchestration for REMOTE VM (Spring Boot + MySQL)
-│
-├── backend/               # REMOTE TIER: Spring Boot Service (Cloud VM)
-│   ├── Dockerfile
-│   ├── src/
-│   │   ├── main/java/com/santana/
-│   │   │   ├── model/     # Hibernate Entities (@Entity)
-│   │   │   ├── repo/      # Spring Data JPA Repositories
-│   │   │   ├── controller/# REST API Endpoints (Sync Ingestion & Data Retrieval)
-│   │   │   └── service/   # Logic: Archival & Data Dump
-│   │   └── test/          # JUnit 5 Tests
-│   └── pom.xml
-│
-├── embedded/              # EDGE TIER: Raspberry Pi Code
-│   │
-│   ├── docker-compose.yml # Orchestration for LOCAL Pi (MySQL Only)
-│   │
-│   ├── core/              # APPLICATION A: C++ Tuner Core (Real-time)
-│   │   ├── CMakeLists.txt # Build config for the C++ executable
-│   │   ├── src/
-│   │   │   ├── main.cpp       # Entry point: Starts Loop & IPC Server
-│   │   │   ├── ipc/           # Inter-Process Communication
-│   │   │   │   ├── Server.cpp      # Socket listener (ZMQ/TCP)
-│   │   │   │   └── CommandHandler.cpp # Parses {"cmd": "tune", "freq": 82.4}
-│   │   │   ├── audio/         # Signal Processing
-│   │   │   │   ├── PiezoSensor.cpp # SPI/ADC Data Capture
-│   │   │   │   └── DspAlgo.cpp     # FFT / Autocorrelation
-│   │   │   ├── motor/         # Actuation
-│   │   │   │   ├── ServoDriver.cpp # PWM Control (pigpio)
-│   │   │   │   └── PidController.cpp
-│   │   │   └── physical_ui/   # On-Device Feedback
-│   │   │       ├── DisplayDriver.cpp # I2C LCD/OLED updates (Real-time Hz)
-│   │   │       └── InputHandler.cpp  # Buttons/Rotary interrupts
-│   │
-│   ├── manager/           # APPLICATION B: Python Manager (Connectivity)
-│   │   ├── main.py        # Entry point: Starts Web & Sync threads
-│   │   ├── requirements.txt # Deps: flask, mysql-connector, requests
-│   │   ├── web/           # UNIFIED DASHBOARD
-│   │   │   ├── app.py          # Flask App (Aggregates Local DB + Cloud API data)
-│   │   │   ├── templates/      # Dashboard HTML
-│   │   │   └── static/         # CSS/JS
-│   │   ├── database/      # Data Layer
-│   │   │   ├── db_manager.py   # Connects to Local MySQL Docker (Primary DB)
-│   │   │   └── sync_service.py # Background Service: Pushes logs to Cloud
-│   │   └── ipc/           # Talk to C++ Core
-│   │       └── client.py       # Sends commands to localhost port
-│   │
-│   └── services/          # Systemd files (tuner-core.service, tuner-manager.service)
-│
-└── database/              # Shared Data Definitions
-    ├── init.sql           # Schema (Applied to BOTH Remote and Local DBs)
-    └── seed_data.sql      # Standard Tunings (E Std, Drop D, etc.)
+```bash
 
+Project_11/
+├── .gitignore               # Git ignore (target/, __pycache__, venv/, etc.)
+├── .gitlab-ci.yml           # CI/CD Pipelines
+├── README.md                # Project Specification
+├── docker-compose.prod.yml  # REMOTE VM Orchestration (Spring Boot + MySQL)
+│
+├── backend/                 # REMOTE TIER: Cloud API (The Archive)
+│   ├── Dockerfile
+│   ├── pom.xml              # Maven Dependencies (Spring Web, Data JPA, MySQL)
+│   └── src/
+│       └── main/java/com/santana/remote/
+│           ├── controller/  # REST Endpoints (e.g., /api/logs/sync)
+│           ├── model/       # JPA Entities (Preset, DeviceLog)
+│           └── repository/  # Database access interfaces
+│
+├── embedded/                # EDGE TIER: Raspberry Pi 5 Code
+│   │
+│   ├── docker-compose.yml   # LOCAL Pi Orchestration (MySQL Container Only)
+│   │
+│   ├── manager/             # APPLICATION B: Local UI & Sync (Java Spring Boot)
+│   │   ├── pom.xml          # Maven Dependencies (Thymeleaf, Spring Web, Data JPA)
+│   │   └── src/
+│   │       └── main/
+│   │           ├── resources/
+│   │           │   ├── application.properties # Local DB Connection
+│   │           │   ├── static/                # CSS/JS assets
+│   │           │   └── templates/             # index.html (Thymeleaf)
+│   │           └── java/com/santana/local/
+│   │               ├── controller/  # Serves the Web Dashboard
+│   │               ├── service/     # SyncTask (@Scheduled) & RestClient
+│   │               ├── model/       # JPA Entities (Mirrors backend)
+│   │               └── repository/  # Local DB access
+│   │
+│   └── core/                # APPLICATION A: Hardware Control (Python 3)
+│       ├── requirements.txt # Deps: fastapi, uvicorn, pyaudio, adafruit-circuitpython-motor
+│       ├── src/
+│       │   ├── api.py       # Internal REST API (Listens for commands from Java Manager)
+│       │   ├── audio.py     # Reads PyAudio USB ADC stream (RMS volume/FFT)
+│       │   └── motor.py     # Adafruit continuous servo control logic
+│       └── tests/           # Hardware mock tests
+│
+└── database/                # SHARED: Database Definitions
+    ├── init.sql             # Table schemas (Used by BOTH Remote and Local Docker)
+    └── seed_data.sql        # Standard Tunings (E Standard, Drop D)
+
+```
 #### Behavior
 
 #### Sequence Diagram
