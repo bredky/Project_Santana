@@ -33,6 +33,81 @@ Customer 3: Performer who needs a fast way to change tunings on stage
 
 #### Flowchart
 
+#### System Architecture Diagram
+
+```mermaid
+graph TD
+    %% -- ACTORS --
+    UserPhone(("User (Laptop/Phone)"))
+    Guitar(("Electric Guitar"))
+
+    %% -- REMOTE CLOUD TIER --
+    subgraph Cloud_VM ["Remote Linux VM (The Archive)"]
+        style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+        
+        RemoteAPI["Spring Boot API<br/>(Java 17)"]
+        RemoteDB[("Remote MySQL<br/>(Docker)")]
+        
+        RemoteAPI -- JDBC --> RemoteDB
+    end
+
+    %% -- EDGE TIER --
+    subgraph Raspberry_Pi ["Raspberry Pi 5 (The Device)"]
+        style Raspberry_Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+
+        %% -- LOCAL DOCKER --
+        subgraph Local_Docker ["Docker Engine"]
+            style Local_Docker fill:#ffffff,stroke:#666,stroke-dasharray: 5 5
+            LocalDB[("Local MySQL")]
+        end
+
+        %% -- JAVA MANAGER PROCESS --
+        subgraph Java_Manager ["Application B: Manager (Java Spring Boot)"]
+            style Java_Manager fill:#fff3e0,stroke:#e65100,stroke-width:2px
+            
+            LocalWeb["Web Dashboard<br/>(Thymeleaf / Controllers)"]
+            SyncTask["Sync Service<br/>(@Scheduled Task)"]
+            RestClient["REST Client<br/>(RestTemplate / WebClient)"]
+
+            LocalWeb -- Reads/Writes --> LocalDB
+            LocalWeb -- Triggers --> SyncTask
+            LocalWeb -- Commands --> RestClient
+        end
+
+        %% -- PYTHON CORE PROCESS --
+        subgraph Python_Core ["Application A: Core (Python 3)"]
+            style Python_Core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+            
+            PythonAPI["Internal REST API Server<br/>(FastAPI)"]
+            ControlLoop["Audio & Motor Logic<br/>(RMS Volume / Adafruit)"]
+
+            PythonAPI -- "Executes" --> ControlLoop
+        end
+
+        %% -- HARDWARE PERIPHERALS --
+        subgraph Peripherals ["Hardware"]
+            USB_ADC["USB Guitar Cable<br/>(Built-in ADC)"]
+            Servo["Continuous Rotation Servo"]
+        end
+        
+        ControlLoop -- "Reads Audio Stream<br/>(PyAudio)" --> USB_ADC
+        ControlLoop -- "PWM Control<br/>(Adafruit CircuitPython)" --> Servo
+    end
+
+    %% -- INTERACTIONS --
+    
+    %% 1. User Web Flow
+    UserPhone -- "1. HTTP GET/POST<br/>(Dashboard)" --> LocalWeb
+    
+    %% 2. Sync Flow
+    SyncTask -- "2. HTTP POST (JSON)<br/>(Backup Logs)" --> RemoteAPI
+
+    %% 3. Internal REST Communication (Replaces Sockets)
+    RestClient -- "3. Local HTTP POST<br/>{'command': 'TUNE'}" --> PythonAPI
+
+    %% 4. Physical Interaction
+    Guitar -- "1/4 inch Audio Cable" --> USB_ADC
+```
 
 ### Repo Structure
 Project_11/
