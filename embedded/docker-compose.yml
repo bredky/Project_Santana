@@ -1,0 +1,28 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: santana-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: santana
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  api:
+    image: gradle:jdk21
+    container_name: santana-api
+    working_dir: /app
+    volumes:
+      - ../embedded/remote-backend:/app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    command: ["bash", "-lc", "./gradlew bootRun"]
+
+volumes:
+  db_data:
