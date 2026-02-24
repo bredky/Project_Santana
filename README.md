@@ -43,7 +43,7 @@ graph TD
 
     %% -- REMOTE CLOUD TIER --
     subgraph Cloud_VM ["Remote Linux VM (The Archive)"]
-        style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+        style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px, color:#000
         
         RemoteAPI["Spring Boot API<br/>(Java 17)"]
         RemoteDB[("Remote MySQL<br/>(Docker)")]
@@ -57,7 +57,7 @@ graph TD
 
         %% -- LOCAL DOCKER --
         subgraph Local_Docker ["Docker Engine"]
-            style Local_Docker fill:#ffffff,stroke:#666,stroke-dasharray: 5 5
+            style Local_Docker fill:#ffffff,stroke:#666,stroke-dasharray: 5 5, color:#000
             LocalDB[("Local MySQL")]
         end
 
