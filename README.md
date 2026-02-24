@@ -53,7 +53,7 @@ graph TD
 
     %% -- EDGE TIER --
     subgraph Raspberry_Pi ["Raspberry Pi 5 (The Device)"]
-        style Raspberry_Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+        style Raspberry_Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#000
 
         %% -- LOCAL DOCKER --
         subgraph Local_Docker ["Docker Engine"]
@@ -63,7 +63,7 @@ graph TD
 
         %% -- JAVA MANAGER PROCESS --
         subgraph Java_Manager ["Application B: Manager (Java Spring Boot)"]
-            style Java_Manager fill:#fff3e0,stroke:#e65100,stroke-width:2px
+            style Java_Manager fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#000
             
             LocalWeb["Web Dashboard<br/>(Thymeleaf / Controllers)"]
             SyncTask["Sync Service<br/>(@Scheduled Task)"]
@@ -76,12 +76,12 @@ graph TD
 
         %% -- PYTHON CORE PROCESS --
         subgraph Python_Core ["Application A: Core (Python 3)"]
-            style Python_Core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+            style Python_Core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px,color:#000
             
             PythonAPI["Internal REST API Server<br/>(FastAPI)"]
             
             subgraph Motor_Logic ["Motor Control Logic (Closed Loop)"]
-                style Motor_Logic fill:#c8e6c9,stroke:#2e7d32,stroke-width:1px,stroke-dasharray: 5 5
+                style Motor_Logic fill:#c8e6c9,stroke:#2e7d32,stroke-width:1px,stroke-dasharray: 5 5,color:#000
                 
                 TargetFreq("Target Freq (Hz)")
                 ErrorCalc{"Calculate Error"}
@@ -103,6 +103,7 @@ graph TD
 
         %% -- HARDWARE PERIPHERALS --
         subgraph Peripherals ["Hardware"]
+            style Peripherals fill:#f5f5f5,stroke:#666,color:#000
             USB_ADC["USB Guitar Cable<br/>(Built-in ADC)"]
             PCA9685["Driver<br/>(I2C to PWM)"]
             Servo["Continuous Rotation Servo"]
