@@ -1,0 +1,29 @@
+from gpiozero import Servo
+from pid import Pid
+import time
+
+
+class PWMMotor:
+    def __init__(self, GPIOPin : int, kp : float, ki : float, kd : float):
+        # Create a PID controller to control the motor.
+        self.servoPID = Pid(kp, kp, kd)
+
+        # Create gpiozero servo object to control motor.
+        self.servo = Servo(GPIOPin)
+
+    
+    def control_step(self, desired_pitch_hz : float, measured_pitch_hz : float):
+        # Calculate pitch error.
+        pitch_error_hz = desired_pitch_hz - measured_pitch_hz
+
+        # Generate a control signal to the motor.
+        control_signal = self.servoPID.step(pitch_error_hz, time.time())
+
+        # Clip the control signal between -1 and 1.
+        if control_signal > 1.0:
+            control_signal = 1.0
+        elif control_signal < -1.0:
+            control_signal = -1.0
+        
+        # Control the motor with control signal.
+        self.servo.value = control_signal
