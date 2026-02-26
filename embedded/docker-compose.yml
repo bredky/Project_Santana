@@ -1,0 +1,28 @@
+## Local Pi MySQL — Issue #28
+## Runs the same init.sql schema as the Remote Backend.
+## Data persists across reboots via a named volume.
+
+services:
+  local-db:
+    image: mysql:8.0
+    container_name: santana-local-db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: santana
+      MYSQL_DATABASE: santana
+      MYSQL_USER: santana
+      MYSQL_PASSWORD: santana
+    volumes:
+      - local-db-data:/var/lib/mysql
+      - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-psantana"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  local-db-data:
+
