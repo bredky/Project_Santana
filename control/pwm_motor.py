@@ -2,7 +2,7 @@ from gpiozero import Servo
 from pid import Pid
 import time
 
-
+# Controls a PWN servo motor with a PID.
 class PWMMotor:
     def __init__(self, GPIOPin : int, kp : float, ki : float, kd : float):
         # Create a PID controller to control the motor.
