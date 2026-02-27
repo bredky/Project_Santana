@@ -142,10 +142,9 @@
     // Endpoints — extend this object as new controllers are added
     const ENDPOINTS = {
         skeletonLogs:   API_BASE + "/api/skeleton/logs",
-        // Future: presets, tune command, sync trigger
-        // presets:      API_BASE + "/api/presets",
-        // tuneCommand:  API_BASE + "/api/tune",
-        // syncTrigger:  API_BASE + "/api/sync",
+        tuningStart:    API_BASE + "/api/tuning/start",
+        tuningStop:     API_BASE + "/api/tuning/stop",
+        tuningState:    API_BASE + "/api/tuning/state",
     };
 
     // ── Preset Data ────────────────────────────────────────────
@@ -259,32 +258,50 @@
         var logMessage = "Tuning Started: " + preset.name + " / String " + label + " / " + targetHz.toFixed(1) + " Hz";
 
         try {
-            // Log the tuning action to the skeleton_log table
-            await apiPost(ENDPOINTS.skeletonLogs, {
-                deviceId: $deviceIdInput.value || "pi-001",
-                message: logMessage,
+            // Call the tuning start endpoint
+            var state = await apiPost(ENDPOINTS.tuningStart, {
+                targetHz: targetHz,
+                stringIndex: selectedStringIndex,
+                presetName: preset.name,
+                stringLabel: label,
             });
 
-            // TODO: When Python Core API exists, POST to /api/tune here:
-            // await apiPost(ENDPOINTS.tuneCommand, { targetHz: targetHz, stringIndex: selectedStringIndex });
-
-            setTuningState("active", "Tuning in progress — " + label + " @ " + targetHz.toFixed(1) + " Hz");
+            setTuningState("active", state.message || ("Tuning in progress — " + label + " @ " + targetHz.toFixed(1) + " Hz"));
             refreshLogs();
+            startPollingState();
         } catch (err) {
             setTuningState("error", "Tune failed: " + err.message);
         }
     }
 
-    function stopTuning() {
-        setTuningState("idle", "Tuning stopped by user.");
+    async function stopTuning() {
+        try {
+            var state = await apiPost(ENDPOINTS.tuningStop, {});
+            setTuningState("idle", state.message || "Tuning stopped by user.");
+            refreshLogs();
+        } catch (err) {
+            setTuningState("idle", "Tuning stopped by user.");
+        }
+        stopPollingState();
+    }
 
-        apiPost(ENDPOINTS.skeletonLogs, {
-            deviceId: $deviceIdInput.value || "pi-001",
-            message: "Tuning Stopped by user",
-        }).then(function () { refreshLogs(); })
-          .catch(function () { /* best-effort log */ });
+    var statePoller = null;
 
-        // TODO: POST to /api/tune/stop when endpoint exists
+    function startPollingState() {
+        stopPollingState();
+        statePoller = setInterval(async function () {
+            try {
+                var state = await apiGet(ENDPOINTS.tuningState);
+                var uiState = state.status === "ACTIVE" ? "active" : state.status === "ERROR" ? "error" : "idle";
+                setTuningState(uiState, state.message || "");
+                if (state.targetHz) $targetFreq.textContent = state.targetHz.toFixed(2);
+                if (uiState !== "active") stopPollingState();
+            } catch (_) { /* keep polling */ }
+        }, 2000);
+    }
+
+    function stopPollingState() {
+        if (statePoller) { clearInterval(statePoller); statePoller = null; }
     }
 
     // ── Log CRUD ───────────────────────────────────────────────
