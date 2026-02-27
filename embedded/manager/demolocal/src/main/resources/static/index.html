@@ -1,57 +1,402 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <link href="styles.css" rel="stylesheet"/>
-        <script src="FakeBackend.js"></script>
-    </head> 
-    <body>
-        <h2>Select notes</h2>
-            <select>A</select> <select>A</select><select>A</select> <select>A</select><select>A</select> <select>A</select>
-        
-        <form id="logForm">
-            <label>Log Message:</label>
-            <input type="text" name="message" required />
-            <button type="submit">Save Tuning</button>
-        </form>
-        <h2>Tune String:</h2>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santana Tuner</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
+
+        header { background: #1a1a2e; padding: 1rem 2rem; border-bottom: 2px solid #e94560; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.4rem; color: #fff; }
+        header .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        header .status-dot.ok { background: #4caf50; }
+        header .status-dot.err { background: #e94560; }
+        #connectionStatus { font-size: 0.85rem; color: #aaa; display: flex; align-items: center; }
+
+        main { max-width: 960px; margin: 2rem auto; padding: 0 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+
+        .card { background: #1a1a2e; border-radius: 8px; padding: 1.5rem; border: 1px solid #2a2a4a; }
+        .card h2 { font-size: 1.1rem; color: #e94560; margin-bottom: 1rem; border-bottom: 1px solid #2a2a4a; padding-bottom: 0.5rem; }
+        .card.full-width { grid-column: 1 / -1; }
+
+        select, input[type="text"] { background: #0f0f0f; color: #e0e0e0; border: 1px solid #3a3a5a; border-radius: 4px; padding: 0.5rem; font-size: 0.9rem; width: 100%; }
+        select:focus, input:focus { outline: none; border-color: #e94560; }
+
+        .btn { padding: 0.6rem 1.2rem; border: none; border-radius: 4px; font-size: 0.9rem; cursor: pointer; font-weight: 600; transition: opacity 0.15s; }
+        .btn:hover { opacity: 0.85; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary { background: #e94560; color: #fff; }
+        .btn-secondary { background: #3a3a5a; color: #e0e0e0; }
+
+        .string-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; text-align: center; margin-bottom: 1rem; }
+        .string-cell { padding: 0.75rem 0.25rem; border-radius: 4px; background: #0f0f0f; border: 1px solid #3a3a5a; }
+        .string-cell.active { border-color: #e94560; background: #2a1a2e; }
+        .string-cell .label { font-size: 0.7rem; color: #888; margin-bottom: 2px; }
+        .string-cell .note { font-size: 1.1rem; font-weight: 700; }
+        .string-cell .freq { font-size: 0.7rem; color: #aaa; margin-top: 2px; }
+
+        .tuning-status { text-align: center; padding: 1rem; margin: 1rem 0; border-radius: 4px; font-size: 0.95rem; }
+        .tuning-status.idle { background: #1a2a1a; color: #4caf50; }
+        .tuning-status.active { background: #2a2a1a; color: #ffc107; }
+        .tuning-status.error { background: #2a1a1a; color: #e94560; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.8rem; color: #aaa; margin-bottom: 4px; }
+
+        .log-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 0.5rem; }
+        .log-table th { text-align: left; color: #888; padding: 0.4rem; border-bottom: 1px solid #2a2a4a; font-weight: 600; }
+        .log-table td { padding: 0.4rem; border-bottom: 1px solid #1a1a2e; }
+        .log-table .sync-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 3px; }
+        .log-table .sync-badge.synced { background: #1a2a1a; color: #4caf50; }
+        .log-table .sync-badge.pending { background: #2a2a1a; color: #ffc107; }
+
+        .btn-row { display: flex; gap: 0.5rem; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Santana Tuner</h1>
+    <span id="connectionStatus"><span class="status-dot err"></span>Checking...</span>
+</header>
+
+<main>
+
+    <!-- Preset & String Selection -->
+    <div class="card">
+        <h2>Tuning Preset</h2>
+        <div class="form-group">
+            <label for="presetSelect">Select Tuning</label>
+            <select id="presetSelect"></select>
+        </div>
+        <div id="stringGrid" class="string-grid"></div>
+        <div class="form-group">
+            <label for="stringSelect">Target String</label>
             <select id="stringSelect">
-                <option>1</option>
-                <option>2</option>
-                <option>3</option>
-                <option>4</option>
-                <option>5</option>
-                <option>6</option>
+                <option value="0">6 (E2 — Low)</option>
+                <option value="1">5 (A)</option>
+                <option value="2">4 (D)</option>
+                <option value="3">3 (G)</option>
+                <option value="4">2 (B)</option>
+                <option value="5">1 (E4 — High)</option>
             </select>
-            
-            <p>Target Frequency: <span id="targetFreq"></span></p>
-            <p>Current Frequency: <span id="currentFreq"></span></p>
-        <button id="tightenBtn">Tighten</button>
-        <script>
-            document.getElementById("logForm").addEventListener("submit", function(event) {
-                event.preventDefault();
+        </div>
+    </div>
 
-                const message = document.getElementById("messageInput").value;
-                alert("Message saved!");
-                postMessage(message);
-                
+    <!-- Tuning Control -->
+    <div class="card">
+        <h2>Tuning Control</h2>
+        <div id="tuningStatus" class="tuning-status idle">Idle — Select a string and press Tune</div>
+        <p style="margin-top:1rem; font-size:0.85rem; color:#aaa;">
+            Target: <strong id="targetFreqDisplay">--</strong> Hz
+        </p>
+        <p style="font-size:0.85rem; color:#aaa;">
+            Current: <strong id="currentFreqDisplay">--</strong> Hz
+        </p>
+        <div class="btn-row">
+            <button id="tuneBtn" class="btn btn-primary">Tune</button>
+            <button id="stopBtn" class="btn btn-secondary" disabled>Stop</button>
+        </div>
+    </div>
+
+    <!-- Log Entry -->
+    <div class="card">
+        <h2>Create Log Entry</h2>
+        <form id="logForm">
+            <div class="form-group">
+                <label for="deviceIdInput">Device ID</label>
+                <input type="text" id="deviceIdInput" value="pi-001" />
+            </div>
+            <div class="form-group">
+                <label for="messageInput">Message</label>
+                <input type="text" id="messageInput" placeholder="e.g. Tuning started for E Standard" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Log</button>
+        </form>
+        <div id="logFormFeedback" style="margin-top:0.75rem; font-size:0.85rem;"></div>
+    </div>
+
+    <!-- Log History -->
+    <div class="card">
+        <h2>
+            Log History
+            <button id="refreshLogsBtn" class="btn btn-secondary" style="float:right; padding:0.3rem 0.6rem; font-size:0.75rem;">Refresh</button>
+        </h2>
+        <div id="logTableContainer">
+            <p style="color:#666; font-size:0.85rem;">No logs loaded.</p>
+        </div>
+    </div>
+
+</main>
+
+<script>
+(function () {
+    "use strict";
+
+    // ── Configuration ──────────────────────────────────────────
+    // Base URL is relative so it works on any host (Pi, localhost, etc.)
+    const API_BASE = "";
+
+    // Endpoints — extend this object as new controllers are added
+    const ENDPOINTS = {
+        skeletonLogs:   API_BASE + "/api/skeleton/logs",
+        // Future: presets, tune command, sync trigger
+        // presets:      API_BASE + "/api/presets",
+        // tuneCommand:  API_BASE + "/api/tune",
+        // syncTrigger:  API_BASE + "/api/sync",
+    };
+
+    // ── Preset Data ────────────────────────────────────────────
+    // Matches seed data in database/init.remote.sql.
+    // TODO: Replace with GET /api/presets when the endpoint exists.
+    const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
+    const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
+
+    const PRESETS = [
+        { name: "E Standard", string_e2: 82.41, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
+        { name: "Drop D",     string_e2: 73.42, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
+    ];
+
+    // ── State ──────────────────────────────────────────────────
+    let selectedPresetIndex = 0;
+    let selectedStringIndex = 0;
+    let isTuning = false;
+
+    // ── API Layer ──────────────────────────────────────────────
+    // Thin wrappers around fetch. Every backend call goes through here
+    // so swapping endpoints or adding auth later is a one-line change.
+
+    async function apiGet(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    async function apiPost(url, body) {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    // ── DOM References ─────────────────────────────────────────
+    const $presetSelect      = document.getElementById("presetSelect");
+    const $stringGrid        = document.getElementById("stringGrid");
+    const $stringSelect      = document.getElementById("stringSelect");
+    const $targetFreq        = document.getElementById("targetFreqDisplay");
+    const $currentFreq       = document.getElementById("currentFreqDisplay");
+    const $tuningStatus      = document.getElementById("tuningStatus");
+    const $tuneBtn           = document.getElementById("tuneBtn");
+    const $stopBtn           = document.getElementById("stopBtn");
+    const $logForm           = document.getElementById("logForm");
+    const $deviceIdInput     = document.getElementById("deviceIdInput");
+    const $messageInput      = document.getElementById("messageInput");
+    const $logFormFeedback   = document.getElementById("logFormFeedback");
+    const $logTableContainer = document.getElementById("logTableContainer");
+    const $refreshLogsBtn    = document.getElementById("refreshLogsBtn");
+    const $connectionStatus  = document.getElementById("connectionStatus");
+
+    // ── Preset / String Grid ───────────────────────────────────
+
+    function populatePresets() {
+        $presetSelect.innerHTML = PRESETS.map(function (p, i) {
+            return '<option value="' + i + '">' + p.name + '</option>';
+        }).join("");
+    }
+
+    function renderStringGrid() {
+        var preset = PRESETS[selectedPresetIndex];
+        $stringGrid.innerHTML = STRING_KEYS.map(function (key, i) {
+            var active = i === selectedStringIndex ? " active" : "";
+            return '<div class="string-cell' + active + '" data-index="' + i + '">'
+                 + '<div class="label">String ' + (6 - i) + '</div>'
+                 + '<div class="note">' + STRING_LABELS[i] + '</div>'
+                 + '<div class="freq">' + preset[key].toFixed(1) + ' Hz</div>'
+                 + '</div>';
+        }).join("");
+
+        $stringGrid.querySelectorAll(".string-cell").forEach(function (cell) {
+            cell.style.cursor = "pointer";
+            cell.addEventListener("click", function () {
+                selectedStringIndex = parseInt(this.dataset.index);
+                $stringSelect.value = selectedStringIndex;
+                renderStringGrid();
+                updateFreqDisplay();
+            });
+        });
+    }
+
+    function updateFreqDisplay() {
+        var preset = PRESETS[selectedPresetIndex];
+        var key = STRING_KEYS[selectedStringIndex];
+        $targetFreq.textContent = preset[key].toFixed(2);
+        $currentFreq.textContent = "--";
+    }
+
+    // ── Tuning Actions ─────────────────────────────────────────
+
+    function setTuningState(state, message) {
+        $tuningStatus.className = "tuning-status " + state;
+        $tuningStatus.textContent = message;
+        isTuning = state === "active";
+        $tuneBtn.disabled = isTuning;
+        $stopBtn.disabled = !isTuning;
+    }
+
+    async function startTuning() {
+        var preset = PRESETS[selectedPresetIndex];
+        var key = STRING_KEYS[selectedStringIndex];
+        var targetHz = preset[key];
+        var label = STRING_LABELS[selectedStringIndex];
+
+        setTuningState("active", "Tuning " + label + " to " + targetHz.toFixed(1) + " Hz...");
+
+        var logMessage = "Tuning Started: " + preset.name + " / String " + label + " / " + targetHz.toFixed(1) + " Hz";
+
+        try {
+            // Log the tuning action to the skeleton_log table
+            await apiPost(ENDPOINTS.skeletonLogs, {
+                deviceId: $deviceIdInput.value || "pi-001",
+                message: logMessage,
             });
 
-            document.getElementById("stringSelect").addEventListener("change", function() {
-                const stringNum = this.value;
-                const target = getTarget(stringNum);
-                const current = getCurrent(stringNum);
+            // TODO: When Python Core API exists, POST to /api/tune here:
+            // await apiPost(ENDPOINTS.tuneCommand, { targetHz: targetHz, stringIndex: selectedStringIndex });
 
-                document.getElementById("targetFreq").textContent = target;
-                document.getElementById("currentFreq").textContent = current;
-            });
+            setTuningState("active", "Tuning in progress — " + label + " @ " + targetHz.toFixed(1) + " Hz");
+            refreshLogs();
+        } catch (err) {
+            setTuningState("error", "Tune failed: " + err.message);
+        }
+    }
 
-            document.getElementById("tightenBtn").addEventListener("click", function() {
-                const stringNum = document.getElementById("stringSelect").value;
-                tighten(stringNum);
-                alert("Tightening string " + stringNum);
-            });
+    function stopTuning() {
+        setTuningState("idle", "Tuning stopped by user.");
 
-        </script>
-    </body>
+        apiPost(ENDPOINTS.skeletonLogs, {
+            deviceId: $deviceIdInput.value || "pi-001",
+            message: "Tuning Stopped by user",
+        }).then(function () { refreshLogs(); })
+          .catch(function () { /* best-effort log */ });
 
+        // TODO: POST to /api/tune/stop when endpoint exists
+    }
+
+    // ── Log CRUD ───────────────────────────────────────────────
+
+    async function refreshLogs() {
+        try {
+            var logs = await apiGet(ENDPOINTS.skeletonLogs);
+            renderLogTable(logs);
+            setConnectionStatus(true);
+        } catch (err) {
+            $logTableContainer.innerHTML = '<p style="color:#e94560; font-size:0.85rem;">Failed to load logs: ' + err.message + '</p>';
+            setConnectionStatus(false);
+        }
+    }
+
+    function renderLogTable(logs) {
+        if (!logs.length) {
+            $logTableContainer.innerHTML = '<p style="color:#666; font-size:0.85rem;">No logs yet.</p>';
+            return;
+        }
+
+        // Show newest first
+        logs = logs.slice().reverse();
+
+        var html = '<table class="log-table"><thead><tr>'
+                 + '<th>ID</th><th>Device</th><th>Message</th><th>Synced</th><th>Time</th>'
+                 + '</tr></thead><tbody>';
+
+        logs.forEach(function (log) {
+            var syncClass = log.synced ? "synced" : "pending";
+            var syncText  = log.synced ? "Synced" : "Pending";
+            var time = log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : "—";
+            html += '<tr>'
+                  + '<td>' + log.id + '</td>'
+                  + '<td>' + (log.deviceId || "") + '</td>'
+                  + '<td>' + (log.message || "") + '</td>'
+                  + '<td><span class="sync-badge ' + syncClass + '">' + syncText + '</span></td>'
+                  + '<td>' + time + '</td>'
+                  + '</tr>';
+        });
+
+        html += '</tbody></table>';
+        $logTableContainer.innerHTML = html;
+    }
+
+    async function submitLog(event) {
+        event.preventDefault();
+        var deviceId = $deviceIdInput.value.trim();
+        var message  = $messageInput.value.trim();
+
+        if (!deviceId || !message) return;
+
+        $logFormFeedback.style.color = "#aaa";
+        $logFormFeedback.textContent = "Saving...";
+
+        try {
+            var saved = await apiPost(ENDPOINTS.skeletonLogs, { deviceId: deviceId, message: message });
+            $logFormFeedback.style.color = "#4caf50";
+            $logFormFeedback.textContent = "Log #" + saved.id + " saved.";
+            $messageInput.value = "";
+            refreshLogs();
+        } catch (err) {
+            $logFormFeedback.style.color = "#e94560";
+            $logFormFeedback.textContent = "Error: " + err.message;
+        }
+    }
+
+    // ── Connection Check ───────────────────────────────────────
+
+    function setConnectionStatus(ok) {
+        var dot = $connectionStatus.querySelector(".status-dot");
+        dot.className = "status-dot " + (ok ? "ok" : "err");
+        $connectionStatus.lastChild.textContent = ok ? "API Connected" : "API Unreachable";
+    }
+
+    async function checkConnection() {
+        try {
+            await apiGet(ENDPOINTS.skeletonLogs);
+            setConnectionStatus(true);
+        } catch (_) {
+            setConnectionStatus(false);
+        }
+    }
+
+    // ── Event Wiring ───────────────────────────────────────────
+
+    $presetSelect.addEventListener("change", function () {
+        selectedPresetIndex = parseInt(this.value);
+        renderStringGrid();
+        updateFreqDisplay();
+    });
+
+    $stringSelect.addEventListener("change", function () {
+        selectedStringIndex = parseInt(this.value);
+        renderStringGrid();
+        updateFreqDisplay();
+    });
+
+    $tuneBtn.addEventListener("click", startTuning);
+    $stopBtn.addEventListener("click", stopTuning);
+    $logForm.addEventListener("submit", submitLog);
+    $refreshLogsBtn.addEventListener("click", refreshLogs);
+
+    // ── Init ───────────────────────────────────────────────────
+
+    populatePresets();
+    renderStringGrid();
+    updateFreqDisplay();
+    checkConnection();
+    refreshLogs();
+})();
+</script>
+
+</body>
 </html>
