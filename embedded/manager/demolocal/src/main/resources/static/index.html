@@ -6,58 +6,73 @@
     <title>Santana Tuner</title>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; min-height: 100vh; display: flex; flex-direction: column; }
 
-        header { background: #1a1a2e; padding: 1rem 2rem; border-bottom: 2px solid #e94560; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { font-size: 1.4rem; color: #fff; }
-        header .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        /* ── Header ─────────────────────────────────────────── */
+        header { background: #1a1a2e; padding: 0.8rem 2rem; border-bottom: 2px solid #e94560; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.3rem; color: #fff; letter-spacing: 0.5px; }
+        header .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
         header .status-dot.ok { background: #4caf50; }
         header .status-dot.err { background: #e94560; }
-        #connectionStatus { font-size: 0.85rem; color: #aaa; display: flex; align-items: center; }
+        #connectionStatus { font-size: 0.8rem; color: #aaa; display: flex; align-items: center; }
 
-        main { max-width: 960px; margin: 2rem auto; padding: 0 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        /* ── Earless Tabs ───────────────────────────────────── */
+        .tab-bar { display: flex; background: #1a1a2e; border-bottom: 1px solid #2a2a4a; padding: 0 2rem; }
+        .tab-bar button { background: none; border: none; color: #666; font-size: 0.85rem; font-weight: 600; padding: 0.7rem 1.5rem; cursor: pointer; border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s; letter-spacing: 0.3px; }
+        .tab-bar button:hover { color: #aaa; }
+        .tab-bar button.active { color: #e94560; border-bottom-color: #e94560; }
 
-        .card { background: #1a1a2e; border-radius: 8px; padding: 1.5rem; border: 1px solid #2a2a4a; }
-        .card h2 { font-size: 1.1rem; color: #e94560; margin-bottom: 1rem; border-bottom: 1px solid #2a2a4a; padding-bottom: 0.5rem; }
-        .card.full-width { grid-column: 1 / -1; }
+        /* ── Pages ──────────────────────────────────────────── */
+        .page { display: none; flex: 1; }
+        .page.visible { display: block; }
 
-        select, input[type="text"] { background: #0f0f0f; color: #e0e0e0; border: 1px solid #3a3a5a; border-radius: 4px; padding: 0.5rem; font-size: 0.9rem; width: 100%; }
-        select:focus, input:focus { outline: none; border-color: #e94560; }
+        /* ── Tuner Page ─────────────────────────────────────── */
+        .tuner-wrap { max-width: 540px; margin: 1.5rem auto; padding: 0 1rem; }
 
-        .btn { padding: 0.6rem 1.2rem; border: none; border-radius: 4px; font-size: 0.9rem; cursor: pointer; font-weight: 600; transition: opacity 0.15s; }
-        .btn:hover { opacity: 0.85; }
-        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-primary { background: #e94560; color: #fff; }
-        .btn-secondary { background: #3a3a5a; color: #e0e0e0; }
+        .preset-row { margin-bottom: 1.2rem; }
+        .preset-row select { background: #1a1a2e; color: #e0e0e0; border: 1px solid #2a2a4a; border-radius: 4px; padding: 0.45rem 0.6rem; font-size: 0.85rem; width: 100%; }
+        .preset-row select:focus { outline: none; border-color: #e94560; }
 
-        .string-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; text-align: center; margin-bottom: 1rem; }
-        .string-cell { padding: 0.75rem 0.25rem; border-radius: 4px; background: #0f0f0f; border: 1px solid #3a3a5a; }
+        .string-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6rem; margin-bottom: 1.2rem; }
+        .string-cell { padding: 1rem 0.25rem; border-radius: 6px; background: #1a1a2e; border: 2px solid #2a2a4a; text-align: center; cursor: pointer; transition: border-color 0.12s, background 0.12s; }
+        .string-cell:hover { border-color: #5a3a6a; }
         .string-cell.active { border-color: #e94560; background: #2a1a2e; }
-        .string-cell .label { font-size: 0.7rem; color: #888; margin-bottom: 2px; }
-        .string-cell .note { font-size: 1.1rem; font-weight: 700; }
-        .string-cell .freq { font-size: 0.7rem; color: #aaa; margin-top: 2px; }
+        .string-cell .note { font-size: 1.3rem; font-weight: 700; line-height: 1; }
+        .string-cell .freq { font-size: 0.65rem; color: #888; margin-top: 4px; }
 
-        .tuning-status { text-align: center; padding: 1rem; margin: 1rem 0; border-radius: 4px; font-size: 0.95rem; }
+        .freq-row { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1rem; font-size: 0.8rem; color: #888; }
+        .freq-row strong { color: #e0e0e0; font-size: 0.95rem; }
+
+        .tuning-status { text-align: center; padding: 0.6rem; border-radius: 4px; font-size: 0.85rem; margin-bottom: 1.2rem; }
         .tuning-status.idle { background: #1a2a1a; color: #4caf50; }
         .tuning-status.active { background: #2a2a1a; color: #ffc107; }
         .tuning-status.error { background: #2a1a1a; color: #e94560; }
 
-        .form-group { margin-bottom: 1rem; }
-        .form-group label { display: block; font-size: 0.8rem; color: #aaa; margin-bottom: 4px; }
+        .action-row { display: flex; gap: 0.75rem; }
+        .action-row .btn { flex: 1; padding: 0.85rem; font-size: 1rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; transition: opacity 0.15s; }
+        .action-row .btn:hover { opacity: 0.85; }
+        .action-row .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .action-row .btn-tune { background: #e94560; color: #fff; }
+        .action-row .btn-stop { background: #3a3a5a; color: #e0e0e0; }
 
-        .log-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 0.5rem; }
+        /* ── Logs Page ──────────────────────────────────────── */
+        .logs-wrap { max-width: 820px; margin: 1.5rem auto; padding: 0 1rem; }
+        .logs-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+        .logs-header h2 { font-size: 1rem; color: #e94560; }
+        .btn-sm { padding: 0.3rem 0.7rem; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: 600; background: #3a3a5a; color: #e0e0e0; }
+        .btn-sm:hover { opacity: 0.85; }
+
+        .log-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
         .log-table th { text-align: left; color: #888; padding: 0.4rem; border-bottom: 1px solid #2a2a4a; font-weight: 600; }
         .log-table td { padding: 0.4rem; border-bottom: 1px solid #1a1a2e; }
         .log-table .sync-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 3px; }
         .log-table .sync-badge.synced { background: #1a2a1a; color: #4caf50; }
         .log-table .sync-badge.pending { background: #2a2a1a; color: #ffc107; }
 
-        #logTableContainer { max-height: 260px; overflow: hidden; position: relative; }
+        #logTableContainer { max-height: 420px; overflow: hidden; position: relative; }
         #logTableContainer.expanded { max-height: none; }
-        #showMoreBtn { display: none; width: 100%; margin-top: 0.5rem; background: #1a1a2e; color: #888; border: 1px dashed #3a3a5a; border-radius: 4px; padding: 0.4rem; font-size: 0.75rem; cursor: pointer; }
+        #showMoreBtn { display: none; width: 100%; margin-top: 0.5rem; background: none; color: #888; border: 1px dashed #3a3a5a; border-radius: 4px; padding: 0.4rem; font-size: 0.75rem; cursor: pointer; }
         #showMoreBtn:hover { color: #e0e0e0; border-color: #e94560; }
-
-        .btn-row { display: flex; gap: 0.5rem; margin-top: 1rem; }
     </style>
 </head>
 <body>
@@ -67,85 +82,60 @@
     <span id="connectionStatus"><span class="status-dot err"></span>Checking...</span>
 </header>
 
-<main>
+<nav class="tab-bar">
+    <button class="tab-btn active" data-page="tunerPage">Tuner</button>
+    <button class="tab-btn" data-page="logsPage">Logs</button>
+</nav>
 
-    <!-- Preset & String Selection -->
-    <div class="card">
-        <h2>Tuning Preset</h2>
-        <div class="form-group">
-            <label for="presetSelect">Select Tuning</label>
+<!-- ── Tuner Page ──────────────────────────────────────── -->
+<div id="tunerPage" class="page visible">
+    <div class="tuner-wrap">
+
+        <div class="preset-row">
             <select id="presetSelect"></select>
         </div>
+
         <div id="stringGrid" class="string-grid"></div>
-        <div class="form-group">
-            <label for="stringSelect">Target String</label>
-            <select id="stringSelect">
-                <option value="0">6 (E2 — Low)</option>
-                <option value="1">5 (A)</option>
-                <option value="2">4 (D)</option>
-                <option value="3">3 (G)</option>
-                <option value="4">2 (B)</option>
-                <option value="5">1 (E4 — High)</option>
-            </select>
+
+        <div class="freq-row">
+            <span>Target <strong id="targetFreqDisplay">--</strong> Hz</span>
+            <span>Current <strong id="currentFreqDisplay">--</strong> Hz</span>
         </div>
-    </div>
 
-    <!-- Tuning Control -->
-    <div class="card">
-        <h2>Tuning Control</h2>
-        <div id="tuningStatus" class="tuning-status idle">Idle — Select a string and press Tune</div>
-        <p style="margin-top:1rem; font-size:0.85rem; color:#aaa;">
-            Target: <strong id="targetFreqDisplay">--</strong> Hz
-        </p>
-        <p style="font-size:0.85rem; color:#aaa;">
-            Current: <strong id="currentFreqDisplay">--</strong> Hz
-        </p>
-        <div class="btn-row">
-            <button id="tuneBtn" class="btn btn-primary">Tune</button>
-            <button id="stopBtn" class="btn btn-secondary" disabled>Stop</button>
+        <div id="tuningStatus" class="tuning-status idle">Select a string and press Tune</div>
+
+        <div class="action-row">
+            <button id="tuneBtn" class="btn btn-tune">Tune</button>
+            <button id="stopBtn" class="btn btn-stop" disabled>Stop</button>
         </div>
-    </div>
 
-    <!-- Log Entry -->
-    <div class="card">
-        <h2>Create Log Entry</h2>
-        <form id="logForm">
-            <div class="form-group">
-                <label for="deviceIdInput">Device ID</label>
-                <input type="text" id="deviceIdInput" value="pi-001" />
-            </div>
-            <div class="form-group">
-                <label for="messageInput">Message</label>
-                <input type="text" id="messageInput" placeholder="e.g. Tuning started for E Standard" required />
-            </div>
-            <button type="submit" class="btn btn-primary">Save Log</button>
-        </form>
-        <div id="logFormFeedback" style="margin-top:0.75rem; font-size:0.85rem;"></div>
     </div>
+</div>
 
-    <!-- Log History -->
-    <div class="card">
-        <h2>
-            Log History
-            <button id="refreshLogsBtn" class="btn btn-secondary" style="float:right; padding:0.3rem 0.6rem; font-size:0.75rem;">Refresh</button>
-        </h2>
+<!-- ── Logs Page ───────────────────────────────────────── -->
+<div id="logsPage" class="page">
+    <div class="logs-wrap">
+
+        <div class="logs-header">
+            <h2>Log History</h2>
+            <button id="refreshLogsBtn" class="btn-sm">Refresh</button>
+        </div>
+
         <div id="logTableContainer">
             <p style="color:#666; font-size:0.85rem;">No logs loaded.</p>
         </div>
-        <button id="showMoreBtn">Show more ▾</button>
-    </div>
+        <button id="showMoreBtn">Show more &#x25BE;</button>
 
-</main>
+    </div>
+</div>
 
 <script>
 (function () {
     "use strict";
 
     // ── Configuration ──────────────────────────────────────────
-    // Base URL is relative so it works on any host (Pi, localhost, etc.)
     const API_BASE = "";
 
-    // Endpoints — extend this object as new controllers are added
     const ENDPOINTS = {
         skeletonLogs:   API_BASE + "/api/skeleton/logs",
         tuningStart:    API_BASE + "/api/tuning/start",
@@ -154,8 +144,6 @@
     };
 
     // ── Preset Data ────────────────────────────────────────────
-    // Matches seed data in database/init.remote.sql.
-    // TODO: Replace with GET /api/presets when the endpoint exists.
     const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
     const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
 
@@ -168,11 +156,9 @@
     let selectedPresetIndex = 0;
     let selectedStringIndex = 0;
     let isTuning = false;
+    let logsLoaded = false;
 
     // ── API Layer ──────────────────────────────────────────────
-    // Thin wrappers around fetch. Every backend call goes through here
-    // so swapping endpoints or adding auth later is a one-line change.
-
     async function apiGet(url) {
         const res = await fetch(url);
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
@@ -192,20 +178,33 @@
     // ── DOM References ─────────────────────────────────────────
     const $presetSelect      = document.getElementById("presetSelect");
     const $stringGrid        = document.getElementById("stringGrid");
-    const $stringSelect      = document.getElementById("stringSelect");
     const $targetFreq        = document.getElementById("targetFreqDisplay");
     const $currentFreq       = document.getElementById("currentFreqDisplay");
     const $tuningStatus      = document.getElementById("tuningStatus");
     const $tuneBtn           = document.getElementById("tuneBtn");
     const $stopBtn           = document.getElementById("stopBtn");
-    const $logForm           = document.getElementById("logForm");
-    const $deviceIdInput     = document.getElementById("deviceIdInput");
-    const $messageInput      = document.getElementById("messageInput");
-    const $logFormFeedback   = document.getElementById("logFormFeedback");
     const $logTableContainer = document.getElementById("logTableContainer");
     const $showMoreBtn       = document.getElementById("showMoreBtn");
     const $refreshLogsBtn    = document.getElementById("refreshLogsBtn");
     const $connectionStatus  = document.getElementById("connectionStatus");
+
+    // ── Tab Navigation ─────────────────────────────────────────
+    var tabButtons = document.querySelectorAll(".tab-btn");
+    var pages      = document.querySelectorAll(".page");
+
+    function switchTab(targetId) {
+        tabButtons.forEach(function (b) { b.classList.toggle("active", b.dataset.page === targetId); });
+        pages.forEach(function (p) { p.classList.toggle("visible", p.id === targetId); });
+
+        if (targetId === "logsPage" && !logsLoaded) {
+            logsLoaded = true;
+            refreshLogs();
+        }
+    }
+
+    tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () { switchTab(this.dataset.page); });
+    });
 
     // ── Preset / String Grid ───────────────────────────────────
 
@@ -220,17 +219,14 @@
         $stringGrid.innerHTML = STRING_KEYS.map(function (key, i) {
             var active = i === selectedStringIndex ? " active" : "";
             return '<div class="string-cell' + active + '" data-index="' + i + '">'
-                 + '<div class="label">String ' + (6 - i) + '</div>'
                  + '<div class="note">' + STRING_LABELS[i] + '</div>'
                  + '<div class="freq">' + preset[key].toFixed(1) + ' Hz</div>'
                  + '</div>';
         }).join("");
 
         $stringGrid.querySelectorAll(".string-cell").forEach(function (cell) {
-            cell.style.cursor = "pointer";
             cell.addEventListener("click", function () {
                 selectedStringIndex = parseInt(this.dataset.index);
-                $stringSelect.value = selectedStringIndex;
                 renderStringGrid();
                 updateFreqDisplay();
             });
@@ -262,10 +258,7 @@
 
         setTuningState("active", "Tuning " + label + " to " + targetHz.toFixed(1) + " Hz...");
 
-        var logMessage = "Tuning Started: " + preset.name + " / String " + label + " / " + targetHz.toFixed(1) + " Hz";
-
         try {
-            // Call the tuning start endpoint
             var state = await apiPost(ENDPOINTS.tuningStart, {
                 targetHz: targetHz,
                 stringIndex: selectedStringIndex,
@@ -274,7 +267,7 @@
             });
 
             setTuningState("active", state.message || ("Tuning in progress — " + label + " @ " + targetHz.toFixed(1) + " Hz"));
-            refreshLogs();
+            logsLoaded = false;
             startPollingState();
         } catch (err) {
             setTuningState("error", "Tune failed: " + err.message);
@@ -285,7 +278,7 @@
         try {
             var state = await apiPost(ENDPOINTS.tuningStop, {});
             setTuningState("idle", state.message || "Tuning stopped by user.");
-            refreshLogs();
+            logsLoaded = false;
         } catch (err) {
             setTuningState("idle", "Tuning stopped by user.");
         }
@@ -311,7 +304,7 @@
         if (statePoller) { clearInterval(statePoller); statePoller = null; }
     }
 
-    // ── Log CRUD ───────────────────────────────────────────────
+    // ── Log History ────────────────────────────────────────────
 
     async function refreshLogs() {
         try {
@@ -327,14 +320,13 @@
     function renderLogTable(logs) {
         $logTableContainer.classList.remove("expanded");
         $showMoreBtn.style.display = "none";
-        $showMoreBtn.textContent = "Show more ▾";
+        $showMoreBtn.textContent = "Show more \u25BE";
 
         if (!logs.length) {
             $logTableContainer.innerHTML = '<p style="color:#666; font-size:0.85rem;">No logs yet.</p>';
             return;
         }
 
-        // Show newest first
         logs = logs.slice().reverse();
 
         var html = '<table class="log-table"><thead><tr>'
@@ -344,7 +336,7 @@
         logs.forEach(function (log) {
             var syncClass = log.synced ? "synced" : "pending";
             var syncText  = log.synced ? "Synced" : "Pending";
-            var time = log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : "—";
+            var time = log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : "\u2014";
             html += '<tr>'
                   + '<td>' + log.id + '</td>'
                   + '<td>' + (log.deviceId || "") + '</td>'
@@ -357,31 +349,8 @@
         html += '</tbody></table>';
         $logTableContainer.innerHTML = html;
 
-        // Show the button only when the content overflows the capped height
         if ($logTableContainer.scrollHeight > $logTableContainer.offsetHeight) {
             $showMoreBtn.style.display = "block";
-        }
-    }
-
-    async function submitLog(event) {
-        event.preventDefault();
-        var deviceId = $deviceIdInput.value.trim();
-        var message  = $messageInput.value.trim();
-
-        if (!deviceId || !message) return;
-
-        $logFormFeedback.style.color = "#aaa";
-        $logFormFeedback.textContent = "Saving...";
-
-        try {
-            var saved = await apiPost(ENDPOINTS.skeletonLogs, { deviceId: deviceId, message: message });
-            $logFormFeedback.style.color = "#4caf50";
-            $logFormFeedback.textContent = "Log #" + saved.id + " saved.";
-            $messageInput.value = "";
-            refreshLogs();
-        } catch (err) {
-            $logFormFeedback.style.color = "#e94560";
-            $logFormFeedback.textContent = "Error: " + err.message;
         }
     }
 
@@ -390,12 +359,12 @@
     function setConnectionStatus(ok) {
         var dot = $connectionStatus.querySelector(".status-dot");
         dot.className = "status-dot " + (ok ? "ok" : "err");
-        $connectionStatus.lastChild.textContent = ok ? "API Connected" : "API Unreachable";
+        $connectionStatus.lastChild.textContent = ok ? "Connected" : "Unreachable";
     }
 
     async function checkConnection() {
         try {
-            await apiGet(ENDPOINTS.skeletonLogs);
+            await apiGet(ENDPOINTS.tuningState);
             setConnectionStatus(true);
         } catch (_) {
             setConnectionStatus(false);
@@ -410,28 +379,19 @@
         updateFreqDisplay();
     });
 
-    $stringSelect.addEventListener("change", function () {
-        selectedStringIndex = parseInt(this.value);
-        renderStringGrid();
-        updateFreqDisplay();
-    });
-
     $tuneBtn.addEventListener("click", startTuning);
     $stopBtn.addEventListener("click", stopTuning);
-    $logForm.addEventListener("submit", submitLog);
     $refreshLogsBtn.addEventListener("click", refreshLogs);
     $showMoreBtn.addEventListener("click", function () {
         var expanded = $logTableContainer.classList.toggle("expanded");
-        $showMoreBtn.textContent = expanded ? "Show less ▴" : "Show more ▾";
+        $showMoreBtn.textContent = expanded ? "Show less \u25B4" : "Show more \u25BE";
     });
 
     // ── Init ───────────────────────────────────────────────────
-
     populatePresets();
     renderStringGrid();
     updateFreqDisplay();
     checkConnection();
-    refreshLogs();
 })();
 </script>
 
