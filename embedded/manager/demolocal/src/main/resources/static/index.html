@@ -52,6 +52,11 @@
         .log-table .sync-badge.synced { background: #1a2a1a; color: #4caf50; }
         .log-table .sync-badge.pending { background: #2a2a1a; color: #ffc107; }
 
+        #logTableContainer { max-height: 260px; overflow: hidden; position: relative; }
+        #logTableContainer.expanded { max-height: none; }
+        #showMoreBtn { display: none; width: 100%; margin-top: 0.5rem; background: #1a1a2e; color: #888; border: 1px dashed #3a3a5a; border-radius: 4px; padding: 0.4rem; font-size: 0.75rem; cursor: pointer; }
+        #showMoreBtn:hover { color: #e0e0e0; border-color: #e94560; }
+
         .btn-row { display: flex; gap: 0.5rem; margin-top: 1rem; }
     </style>
 </head>
@@ -127,6 +132,7 @@
         <div id="logTableContainer">
             <p style="color:#666; font-size:0.85rem;">No logs loaded.</p>
         </div>
+        <button id="showMoreBtn">Show more ▾</button>
     </div>
 
 </main>
@@ -197,6 +203,7 @@
     const $messageInput      = document.getElementById("messageInput");
     const $logFormFeedback   = document.getElementById("logFormFeedback");
     const $logTableContainer = document.getElementById("logTableContainer");
+    const $showMoreBtn       = document.getElementById("showMoreBtn");
     const $refreshLogsBtn    = document.getElementById("refreshLogsBtn");
     const $connectionStatus  = document.getElementById("connectionStatus");
 
@@ -318,6 +325,10 @@
     }
 
     function renderLogTable(logs) {
+        $logTableContainer.classList.remove("expanded");
+        $showMoreBtn.style.display = "none";
+        $showMoreBtn.textContent = "Show more ▾";
+
         if (!logs.length) {
             $logTableContainer.innerHTML = '<p style="color:#666; font-size:0.85rem;">No logs yet.</p>';
             return;
@@ -345,6 +356,11 @@
 
         html += '</tbody></table>';
         $logTableContainer.innerHTML = html;
+
+        // Show the button only when the content overflows the capped height
+        if ($logTableContainer.scrollHeight > $logTableContainer.offsetHeight) {
+            $showMoreBtn.style.display = "block";
+        }
     }
 
     async function submitLog(event) {
@@ -404,6 +420,10 @@
     $stopBtn.addEventListener("click", stopTuning);
     $logForm.addEventListener("submit", submitLog);
     $refreshLogsBtn.addEventListener("click", refreshLogs);
+    $showMoreBtn.addEventListener("click", function () {
+        var expanded = $logTableContainer.classList.toggle("expanded");
+        $showMoreBtn.textContent = expanded ? "Show less ▴" : "Show more ▾";
+    });
 
     // ── Init ───────────────────────────────────────────────────
 
