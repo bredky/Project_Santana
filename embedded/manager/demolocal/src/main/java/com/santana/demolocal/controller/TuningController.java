@@ -37,6 +37,7 @@ public class TuningController {
         return ResponseEntity.ok(state);
     }
 
+    // POST with no request body — stops the current tuning session
     @PostMapping("/stop")
     public ResponseEntity<TuningState> stop() {
         TuningState state = tuningService.stop();
