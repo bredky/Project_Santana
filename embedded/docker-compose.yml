@@ -14,6 +14,7 @@ services:
       MYSQL_DATABASE: santana
       MYSQL_USER: santana
       MYSQL_PASSWORD: santana
+      TZ: "America/Chicago"
     volumes:
       - local-db-data:/var/lib/mysql
       - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
