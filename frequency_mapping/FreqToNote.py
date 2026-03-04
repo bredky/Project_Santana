@@ -21,13 +21,12 @@ class FreqToNote:
     # +-5 cents within reference is considered 'in tune'
     TOLERANCE_CENTS = 5
 
-    def __init__(self, tuningSetNotes: List[str], tuningSetFreqRef: List[float], confidence: float):
+    def __init__(self, tuningSetNotes: List[str], tuningSetFreqRef: List[float]):
         if (len(tuningSetNotes) != 6) & (len(tuningSetFreqRef) != 6):
             raise ValueError("Notes and frequncy reference arrays must be 6 (6 string guitar)")
         
         self.tuningSetNotes = tuningSetNotes
         self.tuningSetFreqRef = tuningSetFreqRef
-        self.confidence = confidence
         
         # find upper/lower tuning bounds
         centsMultiplier = 2 ** (self.TOLERANCE_CENTS / 1200)
@@ -49,9 +48,9 @@ class FreqToNote:
     # tuningSetNotes is included for testing, although not necessary for essential
     # funcionality. tuningSetNotes may be removed in a later iteration, closer to 
     # product launch. 
-    def noteTuned(self, freq: float, stringIndex: int):
+    def noteTuned(self, freq: float, stringIndex: int, confidence: float):
         # check inputs
-        if (self.confidence < 0.8):
+        if (confidence < 0.8):
             return "confidence too low, play string"
         if (freq > self.freqInputUpperBound) | (freq < self.freqInputLowerBound):
             return "input freq out of bounds"

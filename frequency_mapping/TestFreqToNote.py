@@ -49,9 +49,9 @@ class TestFreqToNote(unittest.TestCase):
         tuningSetFreqRef = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
         lowConfidence = 0.5
 
-        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef, lowConfidence)
+        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
         # test low confidence on the low E2 string
-        result = tuner.noteTuned(82.41, 5) 
+        result = tuner.noteTuned(82.41, 5, lowConfidence) 
         self.assertEqual(result, "confidence too low, play string")
 
     def testFreqTooLow(self):
@@ -59,21 +59,21 @@ class TestFreqToNote(unittest.TestCase):
         tuningSetFreqRef = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
         confidence = 0.8
 
-        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef, confidence)
+        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
 
         # test frequency below acceptable range
-        result = tuner.noteTuned(50, 5) 
+        result = tuner.noteTuned(50, 5, confidence) 
         self.assertEqual(result, "input freq out of bounds")
-    
+
     def testFreqTooHigh(self):
         tuningSetNotes = ["E4", "B3", "G3", "D3", "A2", "E2"]
         tuningSetFreqRef = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
         confidence = 0.8
 
-        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef, confidence)
+        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
 
         # test frequency above acceptable range
-        result = tuner.noteTuned(500, 5) 
+        result = tuner.noteTuned(500, 5, confidence) 
         self.assertEqual(result, "input freq out of bounds")
     
     ################
@@ -85,10 +85,10 @@ class TestFreqToNote(unittest.TestCase):
         tuningSetFreqRef = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
         confidence = 0.9
 
-        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef, confidence)
+        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
 
         # test frequency above acceptable range
-        result = tuner.noteTuned(82.45, 5) 
+        result = tuner.noteTuned(82.45, 5, confidence) 
         self.assertEqual(result, ("E2", "in_tune"))
 
     def testFlatA2(self):
@@ -96,10 +96,10 @@ class TestFreqToNote(unittest.TestCase):
         tuningSetFreqRef = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
         confidence = 0.85
 
-        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef, confidence)
+        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
 
         # test frequency above acceptable range
-        result = tuner.noteTuned(108.9, 4) 
+        result = tuner.noteTuned(108.9, 4, confidence) 
         self.assertEqual(result, ("A2", "flat"))
 
     def testSharpG3(self):
@@ -107,10 +107,10 @@ class TestFreqToNote(unittest.TestCase):
         tuningSetFreqRef = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
         confidence = 0.801
 
-        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef, confidence)
+        tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
 
         # test frequency above acceptable range
-        result = tuner.noteTuned(197.8, 2) 
+        result = tuner.noteTuned(197.8, 2, confidence) 
         self.assertEqual(result, ("G3", "sharp"))
 
 if __name__ == "__main__":
