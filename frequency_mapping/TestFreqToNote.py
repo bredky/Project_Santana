@@ -2,6 +2,7 @@ import unittest
 
 from FreqToNote import assignFreqToNote
 
+# TODO: adjust test cases for new FreqToNote
 class TestFreqToNote(unittest.TestCase):
 
     # low confidence 
