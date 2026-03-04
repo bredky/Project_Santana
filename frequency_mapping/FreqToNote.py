@@ -5,14 +5,20 @@
 import math
 from typing import Optional, Tuple
 
-# TODO: tuning sets input from backend, Sprint 2?
-# tuningSetNotes = ["E2", "A2", "D3", "G3", "B3", "E4"] # lowest to highest
-# in order highest to lowest to be consistent with guitar terminology, high E2
-# is considered the first string, low E4 is considered the 6th string. The
-# indexing of python is zero-indexed, so E2 for the sake of this file is the 
-# 0th stirng, and E4 is the 5th string
-tuningSetNotes = ["E4", "B3", "G3", "D3", "A2", "E2"]
-tuningSetFreqReference = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
+# An array of strings is set, such that the highest string (E4) is set is the
+# 0th item in the array because musicians call the highest string the 1st
+# string, and for consistency's sake, that is the convention. 
+
+# tuningSetNotes = ["E4", "B3", "G3", "D3", "A2", "E2"]
+# tuningSetFreqReference = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
+
+# NOTE: The above commented code is a hard coded tuning set. Uncomment to test
+# or to guarantee standard tuning. With FastAPI, tuning sets will be imported
+# into this script. String index to tune will be imported with tuning set so
+# that the tuner doesn't have to 'guess' which string is being tuned. 
+
+tuningSetFreqReference = -1             # input from FastAPI
+stringIndex = -1                        # input from FastAPI
 
 # since hz is logarithmic, the unit of cents will be used to compare frequencies
 # +-5 cents within reference is considered 'in tune'
@@ -36,6 +42,8 @@ tuningSetStringCutoffs = [
     (tuningSetFreqReference[3] + tuningSetFreqReference[4]) / 2, # ~128 hz in standard
     (tuningSetFreqReference[4] + tuningSetFreqReference[5]) / 2] # ~96 hz in standard
 
+
+# TODO: dont need this method??
 # method called to convert frequency reading 
 def assignFreqToNote(freq: float, confidence: float):
     # check for actual signals in range of guitar strings
@@ -60,7 +68,11 @@ def assignFreqToNote(freq: float, confidence: float):
         stringIndex = 5
     return noteTuned(freq, stringIndex)
 
-# compares the input frequency and string number with the 
+# TODO: remove tuningSetNotes?
+# The tuner only cares if its individual string is sharp, flat, or in-tune, it
+# does not care what string it is on. Maybe keep tuningSetNotes for testing?
+
+# compares the input frequency and string index with the reference values
 def noteTuned(freq, stringIndex):
     if (freq < tuningSetFreqLowerLim[stringIndex]): # note is flat
         return tuningSetNotes[stringIndex], "flat"
