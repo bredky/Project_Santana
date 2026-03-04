@@ -2,20 +2,27 @@
 
 ## Current State
 
-### Open Backlog Issues
+### Open Backlog Issues and Requirements (as of 2026-03-04)
 
-| # | Title | Assignee | Notes |
+| # | Title | Assignee | Labels | Weight | Notes |
+|---|---|---|---|---|---|
+| #37 | Integrate FreqToNote ↔ yin_pitch | kienbaum2, sfodell | Backend Dev | 2 | Implementation complete in MR !33, pending merge |
+| #36 | FreqToNote reads tuning sets from local DB | kienbaum2 | Backend Dev, Database | 3 | Open |
+| #16 | Completed README.md | sfodell | Priority::0_Low | 2 | Low priority |
+| #3 | DB hosted on CS506 VM (requirement) | — | GenAI | — | Open requirement |
+| #2 | MySQL database (requirement) | — | GenAI | — | Open requirement |
+
+### Recently Closed (since last plan)
+
+| # | Title | Closed | Notes |
 |---|---|---|---|
-| #38 | Motor control REST API (Flask) | mtkasper | Env done; Flask + integration NOT done |
-| #37 | Integrate FreqToNote ↔ yin_pitch | kienbaum2, sfodell | Implementation complete in MR !33, pending merge |
-| #36 | FreqToNote reads tuning sets from local DB | kienbaum2 | Open |
-| #16 | Completed README.md | sfodell | Low priority |
-| #3 | DB hosted on CS506 VM (requirement) | — | Open requirement |
-| #2 | MySQL database (requirement) | — | Open requirement |
+| #38 | Motor control REST API (Flask) | 2026-03-04 | Closed — acceptance criteria incomplete; superseded by Sprint 2 Issue F (FastAPI) |
+| #33 | Walking Skeleton end-to-end test | 2026-03-02 | All acceptance criteria met |
+| #30 | Sync local logs to cloud | 2026-03-02 | Closed (1 AC still unchecked: end-to-end verification against real remote VM) |
 
-### Closed Sprint 1 Work (MCP-created, for format reference)
+### Closed Sprint 1 Work
 
-\#27–#34, #39–#41 — covers walking skeleton, remote DB/API, local DB, dashboard, tuning APIs, frontend redesign.
+\#1, #4–#15, #17–#35, #38–#41 — covers Sprint 0 deliverables, research, walking skeleton, remote DB/API, local DB, dashboard, tuning APIs, frontend redesign, motor script, audio pipeline, pitch detection, and FreqToNote.
 
 ---
 
@@ -105,7 +112,7 @@ Grouped by 3 requested epics plus a "Bugfix / Tech Debt" group from codebase obs
   - [ ] `GET /status` returns `{"state": "idle|tuning|done|error", "current_hz": float|null, "target_hz": float|null, "confidence": float|null}`
   - [ ] A mock mode (`MOCK_HARDWARE=true` env var) allows running without physical servo/audio for integration testing
   - [ ] `requirements.txt` in `embedded/core/` is updated with `fastapi`, `uvicorn`, `numpy`, `scipy`, `sounddevice`
-  - **Relates to #38, #37**
+  - **Relates to #37**
 
 #### Issue G — Wire Java Manager TuningService to call Python FastAPI endpoints
 
@@ -168,7 +175,6 @@ H → I → D → A → C → B → F → E → G
 
 ### Relation to Open Backlog
 
-- **#38** is superseded by Issue F (FastAPI instead of Flask, broader scope)
 - **#37** is addressed within Issue F (yin_pitch + FreqToNote integration inside the FastAPI tuning loop) — implementation already complete in MR !33, pending merge
 - **#36** is addressed by Issues C + E (presets served from DB via REST, consumed by frontend; Python core receives target_hz from Java Manager, not directly from DB)
 - **#3** is closed by Issue A (DB deployed to CS506 VM)
