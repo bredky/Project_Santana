@@ -7,9 +7,13 @@ class PWMMotor:
     def __init__(self, GPIOPin : int, kp : float, ki : float, kd : float):
         # Create a PID controller to control the motor.
         self.servoPID = Pid(kp, ki, kd)
+        self.GPIOPin = GPIOPin
 
-        # Create gpiozero servo object to control motor.
-        self.servo = Servo(GPIOPin)
+        # Create gpiozero servo object to control motor. Do not initialize if no pin set.
+        if self.GPIOPin != None:
+            self.servo = Servo(GPIOPin)
+        else:
+            print("No pin set for servo. Will run controller without commanding PWM.")
 
     
     def control_step(self, desired_pitch_hz : float, measured_pitch_hz : float):
@@ -26,4 +30,5 @@ class PWMMotor:
             control_signal = -1.0
         
         # Control the motor with control signal.
-        self.servo.value = control_signal
+        if self.GPIOPin != None:
+            self.servo.value = control_signal

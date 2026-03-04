@@ -1,6 +1,7 @@
 # Entry point for running tests.
 
 from pid import Pid
+from pwm_motor import PWMMotor
 
 # Test p gain of PID controller.
 def pid_p_test():
@@ -88,11 +89,26 @@ def pid_d_test():
 
     # Test successful.
 
+# Test initialization of pwm motor class. Does not control hardware.
+def pwm_motor_init_test():
+    # Initialize the PWMMotor with arbitrary PID gains.
+    kp = 10
+    ki = 2
+    kd = 5
+
+    pwm_motor = PWMMotor(None, kp, ki, kd)
+
+    # Check that gains were set correctly.
+    assert pwm_motor.servoPID.kp == kp
+    assert pwm_motor.servoPID.ki == ki
+    assert pwm_motor.servoPID.kd == kd
+
 def main():
     # Run tests.
     pid_p_test()
     pid_i_test()
     pid_d_test()
+    pwm_motor_init_test()
 
     print("All tests passed successfully.")
     
