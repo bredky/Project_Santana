@@ -7,17 +7,17 @@ class TestFreqToNote(unittest.TestCase):
     # low confidence 
     def testLowConfidence(self):
         result = assignFreqToNote(82.41, 0.50)
-        self.assertIsNone(result)
+        self.assertEqual(result, (None, None))
 
     # frequency out of bounds (high)
     def testFreqTooHigh(self):
         result = assignFreqToNote(40.0, 0.90)
-        self.assertIsNone(result)
+        self.assertEqual(result, (None, None))
 
     # frequency out of bounds (low)
     def testFreqTooLow(self):
         result = assignFreqToNote(500.0, 0.90)
-        self.assertIsNone(result)
+        self.assertEqual(result, (None, None))
     
     # test in tune E2
     def testInTuneE2(self):

@@ -5,10 +5,6 @@ import time as ty
 import sys
 import os
 
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-sys.path.append(os.path.join(project_root, 'frequency_mapping'))
-sys.path.append(os.path.join(project_root, 'YinPitch'))
-
 from yin_pitch import yin_pitch
 from FreqToNote import assignFreqToNote
 
