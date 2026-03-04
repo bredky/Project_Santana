@@ -6,7 +6,7 @@ import time
 class PWMMotor:
     def __init__(self, GPIOPin : int, kp : float, ki : float, kd : float):
         # Create a PID controller to control the motor.
-        self.servoPID = Pid(kp, kp, kd)
+        self.servoPID = Pid(kp, ki, kd)
 
         # Create gpiozero servo object to control motor.
         self.servo = Servo(GPIOPin)
