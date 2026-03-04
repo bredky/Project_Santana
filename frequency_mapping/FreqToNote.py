@@ -40,9 +40,9 @@ tuningSetStringCutoffs = [
 def assignFreqToNote(freq: float, confidence: float):
     # check for actual signals in range of guitar strings
     if (freq > 400) or (freq < 60):
-        return None
+        return None, None
     elif (confidence < 0.80):
-        return None
+        return None, None
 
     # use cascading if block to determine the closest note to input frequency 
     # then call noteTuned() to determine if the note is tuned, sharp, or flat
