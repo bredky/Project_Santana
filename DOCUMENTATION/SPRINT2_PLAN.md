@@ -79,7 +79,7 @@ Grouped by 3 requested epics plus a "Bugfix / Tech Debt" group from codebase obs
 - **Weight:** 1
 - **Description:** The local `init.sql` currently creates the `preset` table but inserts no data — only `init.remote.sql` has seed rows. Add the same `INSERT` statements for E Standard and Drop D to `init.sql` so the local Pi database starts with usable presets. This unblocks the frontend's dynamic loading without requiring a network call to the remote VM.
 - **Acceptance Criteria:**
-  - [ ] `database/init.sql` inserts E Standard (82.41, 110, 146.83, 196, 246.94, 329.63) and Drop D (73.42, 110, 146.83, 196, 246.94, 329.63)
+  - [ ] `database/init.sql` contains E Standard (82.41, 110, 146.83, 196, 246.94, 329.63) and Drop D (73.42, 110, 146.83, 196, 246.94, 329.63)
   - [ ] Uses `INSERT IGNORE` or `ON DUPLICATE KEY UPDATE` to be idempotent
   - [ ] Local MySQL container (re-created from scratch) has both presets on startup
 
