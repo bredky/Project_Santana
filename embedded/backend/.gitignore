@@ -1,9 +1,12 @@
-HELP.md
-.gradle
+# Gradle / build outputs (do not track)
+.gradle/
 build/
+bin/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
+
+HELP.md
 
 ### STS ###
 .apt_generated
@@ -13,7 +16,6 @@ build/
 .settings
 .springBeans
 .sts4-cache
-bin/
 !**/src/main/**/bin/
 !**/src/test/**/bin/
 

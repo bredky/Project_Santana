@@ -1,0 +1,10 @@
+# Gradle / build outputs (do not track)
+.gradle/
+build/
+bin/
+!gradle/wrapper/gradle-wrapper.jar
+
+HELP.md
+.idea/
+*.iml
+out/

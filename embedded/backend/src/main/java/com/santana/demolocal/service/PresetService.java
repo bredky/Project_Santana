@@ -1,14 +1,14 @@
-package main.java.com.santana.demolocal.service;
+package com.santana.demolocal.service;
 
-import com.santana.local.model.Preset;
-import com.santana.local.repository.PresetRepository;
+import com.santana.demolocal.model.Preset;
+import com.santana.demolocal.repository.PresetRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
 public class PresetService {
-    
+
     private final PresetRepository repository;
 
     public PresetService(PresetRepository repository) {
