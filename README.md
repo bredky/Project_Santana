@@ -45,7 +45,7 @@ graph TD
     subgraph Cloud_VM ["Remote Linux VM (The Archive)"]
         style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px, color:#000
         
-        RemoteAPI["Spring Boot API<br/>(Java 17)"]
+        RemoteAPI["Spring Boot API<br/>(Java 21)"]
         RemoteDB[("Remote MySQL<br/>(Docker)")]
         
         RemoteAPI -- JDBC --> RemoteDB
