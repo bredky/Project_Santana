@@ -1,4 +1,4 @@
-package com.santana.demolocal;
+package com.santana.localbackend;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -6,10 +6,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-public class DemolocalApplication {
+public class LocalBackendApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(DemolocalApplication.class, args);
+		SpringApplication.run(LocalBackendApplication.class, args);
 	}
 
 }

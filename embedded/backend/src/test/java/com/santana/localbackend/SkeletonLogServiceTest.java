@@ -1,9 +1,8 @@
-package com.santana.demolocal;
+package com.santana.localbackend;
 
-import com.santana.demolocal.model.SkeletonLog;
-import com.santana.demolocal.repository.SkeletonLogRepository;
-import com.santana.demolocal.service.SkeletonLogService;
-import org.junit.jupiter.api.BeforeEach;
+import com.santana.localbackend.model.SkeletonLog;
+import com.santana.localbackend.repository.SkeletonLogRepository;
+import com.santana.localbackend.service.SkeletonLogService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,9 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for {@link SkeletonLogService} using Mockito (no Spring context).
- */
 @ExtendWith(MockitoExtension.class)
 class SkeletonLogServiceTest {
 

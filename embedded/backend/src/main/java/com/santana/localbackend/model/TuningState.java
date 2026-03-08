@@ -1,4 +1,4 @@
-package com.santana.demolocal.model;
+package com.santana.localbackend.model;
 
 public class TuningState {
 
@@ -32,19 +32,14 @@ public class TuningState {
 
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
-
     public double getTargetHz() { return targetHz; }
     public void setTargetHz(double targetHz) { this.targetHz = targetHz; }
-
     public int getStringIndex() { return stringIndex; }
     public void setStringIndex(int stringIndex) { this.stringIndex = stringIndex; }
-
     public String getStringLabel() { return stringLabel; }
     public void setStringLabel(String stringLabel) { this.stringLabel = stringLabel; }
-
     public String getPresetName() { return presetName; }
     public void setPresetName(String presetName) { this.presetName = presetName; }
-
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
 }

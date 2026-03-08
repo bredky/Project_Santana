@@ -1,7 +1,7 @@
-package com.santana.demolocal.service;
+package com.santana.localbackend.service;
 
-import com.santana.demolocal.model.TuningState;
-import com.santana.demolocal.model.TuningState.Status;
+import com.santana.localbackend.model.TuningState;
+import com.santana.localbackend.model.TuningState.Status;
 import org.springframework.stereotype.Service;
 
 @Service

@@ -1,14 +1,11 @@
-package com.santana.demolocal;
+package com.santana.localbackend;
 
-import com.santana.demolocal.model.TuningState;
-import com.santana.demolocal.model.TuningState.Status;
+import com.santana.localbackend.model.TuningState;
+import com.santana.localbackend.model.TuningState.Status;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Unit tests for {@link TuningState} POJO.
- */
 class TuningStateTest {
 
     @Test

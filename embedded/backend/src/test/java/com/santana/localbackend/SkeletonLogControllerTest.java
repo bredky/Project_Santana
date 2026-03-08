@@ -1,8 +1,8 @@
-package com.santana.demolocal;
+package com.santana.localbackend;
 
-import com.santana.demolocal.controller.SkeletonLogController;
-import com.santana.demolocal.model.SkeletonLog;
-import com.santana.demolocal.service.SkeletonLogService;
+import com.santana.localbackend.controller.SkeletonLogController;
+import com.santana.localbackend.model.SkeletonLog;
+import com.santana.localbackend.service.SkeletonLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +22,6 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Web layer tests for {@link SkeletonLogController}.
- */
 @SpringBootTest
 @ActiveProfiles("test")
 class SkeletonLogControllerTest {
@@ -41,8 +38,6 @@ class SkeletonLogControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
-
-    // ── POST /api/skeleton/logs ────────────────────────────
 
     @Test
     void createLog_returns201WithSavedLog() throws Exception {
@@ -85,8 +80,6 @@ class SkeletonLogControllerTest {
 
         verify(logService).createLog("device-x", "msg");
     }
-
-    // ── GET /api/skeleton/logs ─────────────────────────────
 
     @Test
     void getAllLogs_returnsEmptyArray() throws Exception {

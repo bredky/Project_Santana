@@ -6,7 +6,7 @@ plugins {
 
 group = 'com.santana'
 version = '0.0.1-SNAPSHOT'
-description = 'Demo project for Spring Boot'
+description = 'Spring Boot local backend for Santana'
 
 java {
 	toolchain {

@@ -1,7 +1,7 @@
-package com.santana.demolocal.service;
+package com.santana.localbackend.service;
 
-import com.santana.demolocal.model.Preset;
-import com.santana.demolocal.repository.PresetRepository;
+import com.santana.localbackend.model.Preset;
+import com.santana.localbackend.repository.PresetRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

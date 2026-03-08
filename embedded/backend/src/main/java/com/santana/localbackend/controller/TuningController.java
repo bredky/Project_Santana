@@ -1,8 +1,8 @@
-package com.santana.demolocal.controller;
+package com.santana.localbackend.controller;
 
-import com.santana.demolocal.model.TuningState;
-import com.santana.demolocal.service.SkeletonLogService;
-import com.santana.demolocal.service.TuningService;
+import com.santana.localbackend.model.TuningState;
+import com.santana.localbackend.service.SkeletonLogService;
+import com.santana.localbackend.service.TuningService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,7 +37,6 @@ public class TuningController {
         return ResponseEntity.ok(state);
     }
 
-    // POST with no request body — stops the current tuning session
     @PostMapping("/stop")
     public ResponseEntity<TuningState> stop() {
         TuningState state = tuningService.stop();

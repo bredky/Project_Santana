@@ -1,7 +1,7 @@
-package com.santana.demolocal.service;
+package com.santana.localbackend.service;
 
-import com.santana.demolocal.model.SkeletonLog;
-import com.santana.demolocal.repository.SkeletonLogRepository;
+import com.santana.localbackend.model.SkeletonLog;
+import com.santana.localbackend.repository.SkeletonLogRepository;
 
 import java.sql.Timestamp;
 import java.time.Instant;

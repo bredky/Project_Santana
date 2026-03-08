@@ -1,6 +1,6 @@
-package com.santana.demolocal.repository;
+package com.santana.localbackend.repository;
 
-import com.santana.demolocal.model.Preset;
+import com.santana.localbackend.model.Preset;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

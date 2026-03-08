@@ -1,7 +1,7 @@
-package com.santana.demolocal.controller;
+package com.santana.localbackend.controller;
 
-import com.santana.demolocal.model.Preset;
-import com.santana.demolocal.service.PresetService;
+import com.santana.localbackend.model.Preset;
+import com.santana.localbackend.service.PresetService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

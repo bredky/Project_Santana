@@ -1,6 +1,6 @@
-package com.santana.demolocal.repository;
+package com.santana.localbackend.repository;
 
-import com.santana.demolocal.model.SkeletonLog;
+import com.santana.localbackend.model.SkeletonLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

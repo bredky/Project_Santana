@@ -1,10 +1,10 @@
-package com.santana.demolocal;
+package com.santana.localbackend;
 
-import com.santana.demolocal.controller.TuningController;
-import com.santana.demolocal.model.TuningState;
-import com.santana.demolocal.model.TuningState.Status;
-import com.santana.demolocal.service.SkeletonLogService;
-import com.santana.demolocal.service.TuningService;
+import com.santana.localbackend.controller.TuningController;
+import com.santana.localbackend.model.TuningState;
+import com.santana.localbackend.model.TuningState.Status;
+import com.santana.localbackend.service.SkeletonLogService;
+import com.santana.localbackend.service.TuningService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,9 +21,6 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Web layer tests for {@link TuningController}.
- */
 @SpringBootTest
 @ActiveProfiles("test")
 class TuningControllerTest {
@@ -43,8 +40,6 @@ class TuningControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
-
-    // ── POST /api/tuning/start ─────────────────────────────
 
     @Test
     void start_returns200WithActiveState() throws Exception {
@@ -98,8 +93,6 @@ class TuningControllerTest {
         verify(logService).createLog(eq("pi-001"), contains("Tuning Started"));
     }
 
-    // ── POST /api/tuning/stop ──────────────────────────────
-
     @Test
     void stop_returns200WithIdleState() throws Exception {
         TuningState idle = TuningState.idle("Tuning stopped by user.");
@@ -124,8 +117,6 @@ class TuningControllerTest {
 
         verify(logService).createLog(eq("pi-001"), eq("Tuning Stopped by user"));
     }
-
-    // ── GET /api/tuning/state ──────────────────────────────
 
     @Test
     void state_returns200WithCurrentState() throws Exception {

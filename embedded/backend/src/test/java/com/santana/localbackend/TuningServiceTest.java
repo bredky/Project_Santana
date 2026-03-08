@@ -1,17 +1,13 @@
-package com.santana.demolocal;
+package com.santana.localbackend;
 
-import com.santana.demolocal.model.TuningState;
-import com.santana.demolocal.model.TuningState.Status;
-import com.santana.demolocal.service.TuningService;
+import com.santana.localbackend.model.TuningState;
+import com.santana.localbackend.model.TuningState.Status;
+import com.santana.localbackend.service.TuningService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Unit tests for {@link TuningService}.
- * No Spring context needed — this is a plain POJO singleton.
- */
 class TuningServiceTest {
 
     private TuningService service;
@@ -21,16 +17,12 @@ class TuningServiceTest {
         service = new TuningService();
     }
 
-    // ── Initial State ──────────────────────────────────────
-
     @Test
     void initialState_isIdle() {
         TuningState state = service.getState();
         assertEquals(Status.IDLE, state.getStatus());
         assertEquals("No tuning session started.", state.getMessage());
     }
-
-    // ── start() ────────────────────────────────────────────
 
     @Test
     void start_setsActiveStatus() {
@@ -73,8 +65,6 @@ class TuningServiceTest {
         assertEquals("Drop D", result.getPresetName());
     }
 
-    // ── stop() ─────────────────────────────────────────────
-
     @Test
     void stop_returnsIdleStatus() {
         service.start(110.0, 1, "A", "E Standard");
@@ -103,8 +93,6 @@ class TuningServiceTest {
         assertEquals(Status.IDLE, result.getStatus());
         assertEquals("Tuning stopped by user.", result.getMessage());
     }
-
-    // ── State Transitions ──────────────────────────────────
 
     @Test
     void multipleStartStop_cyclesCorrectly() {

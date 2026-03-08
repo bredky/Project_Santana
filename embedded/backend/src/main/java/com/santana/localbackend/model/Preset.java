@@ -1,4 +1,4 @@
-package com.santana.demolocal.model;
+package com.santana.localbackend.model;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;

@@ -1,7 +1,7 @@
-package com.santana.demolocal.controller;
+package com.santana.localbackend.controller;
 
-import com.santana.demolocal.model.SkeletonLog;
-import com.santana.demolocal.service.SkeletonLogService;
+import com.santana.localbackend.model.SkeletonLog;
+import com.santana.localbackend.service.SkeletonLogService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
