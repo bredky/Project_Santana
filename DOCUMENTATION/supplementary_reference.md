@@ -97,37 +97,37 @@ graph TD
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                     Raspberry Pi 5 (Edge)                                │
 │                                                                          │
-│  docker-compose.yml          application.properties (local)              │
+│  docker-compose.yml          application.properties (local backend)      │
 │  ┌──────────────────┐        ┌──────────────────────────┐                │
-│  │ santana-local-db  │        │ server.port=8081          │               │
-│  │ mysql:8.0         │◄──────►│ jdbc:mysql://localhost    │               │
-│  │ port 3306:3306    │        │   :3306/santana           │               │
-│  │ user: santana     │        │ remote.base-url=          │               │
-│  │ init.sql ─────────│────┐   │   http://<VM_IP>:8080     │               │
+│  │ santana-local-db │        │ server.port=8081         │                │
+│  │ mysql:8.0        │◄──────►│ jdbc:mysql://localhost   │                │
+│  │ port 3306:3306   │        │   :3306/santana          │                │
+│  │ user: santana    │        │ remote.base-url=         │                │
+│  │ init.sql ────────│────┐   │   http://<VM_IP>:8080    │                │
 │  └──────────────────┘    │   └──────────────────────────┘                │
 │                          │                                               │
-│                          ▼                                               │
+│                 ▼--------|                                               │
 │  database/init.sql                                                       │
 │  ┌──────────────────┐     embedded/note-control/                         │
-│  │ CREATE TABLE      │     ┌─────────────────────────────┐               │
-│  │  preset           │     │ yin_pitch.py (pitch detect)  │              │
-│  │  skeleton_log     │     │ FreqToNote.py (note mapping) │              │
-│  │  device_log       │     │ pid.py + pwm_motor.py       │              │
-│  └──────────────────┘     └─────────────────────────────┘               │
+│  │ CREATE TABLE     │     ┌─────────────────────────────┐                │
+│  │  preset          │     │ yin_pitch.py (pitch detect) │                │
+│  │  skeleton_log    │     │ FreqToNote.py (note mapping)│                │
+│  │  device_log      │     │ pid.py + pwm_motor.py       │                │
+│  └──────────────────┘     └─────────────────────────────┘                │
 └──────────────────────────────────────────────────────────────────────────┘
           │                                      
           │  LogSyncScheduler (every 30s)        
           │  POST /api/logs/sync                 
           ▼                                      
 ┌──────────────────────────────────────────────────────────────────────────┐
-│                     Remote Linux VM (Cloud)                               │
+│                     Remote Linux VM (Cloud)                              │
 │                                                                          │
-│  docker-compose.remote.yml   application.properties (remote)             │
+│  docker-compose.remote.yml   application.properties (remote backend)     │
 │  ┌──────────────────┐        ┌──────────────────────────┐                │
-│  │ santana-db        │        │ server.port=8080          │               │
-│  │ mysql:8.0         │◄──────►│ jdbc:mysql://db:3306      │               │
-│  │ port 3307:3306    │        │   /santana                │               │
-│  │ user: root        │        │ ddl-auto=none             │               │
+│  │ santana-db        │        │ server.port=8080          │              │
+│  │ mysql:8.0         │◄──────►│ jdbc:mysql://db:3306      │              │
+│  │ port 3307:3306    │        │   /santana                │              │
+│  │ user: root        │        │ ddl-auto=none             │              │
 │  │ init.remote.sql ──│────┐   └──────────────────────────┘               │
 │  └──────────────────┘    │                                               │
 │                          ▼                                               │
