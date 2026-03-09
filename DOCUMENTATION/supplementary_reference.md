@@ -49,14 +49,14 @@ sequenceDiagram
 
     Scheduler->>LocalRepo: findBySyncedFalse()
     LocalRepo->>LocalDB: SELECT * FROM skeleton_log WHERE synced = false
-    LocalDB-->>LocalRepo: List<SkeletonLog>
+    LocalDB-->>LocalRepo: List#60;SkeletonLog#62;
     loop For each unsynced log
-        Scheduler->>RemoteAPI: POST /api/logs/sync { deviceId, message }
-        RemoteAPI->>RemoteDB: INSERT INTO device_log (...)
+        Scheduler->>RemoteAPI: POST /api/logs/sync #123; deviceId, message #125;
+        RemoteAPI->>RemoteDB: INSERT INTO device_log #40;...#41;
         RemoteDB-->>RemoteAPI: saved DeviceLog
         RemoteAPI-->>Scheduler: 200 OK
-        Scheduler->>LocalRepo: log.setSynced(true); repo.save(log)
-        LocalRepo->>LocalDB: UPDATE skeleton_log SET synced=true, synced_at=NOW() WHERE id=?
+        Scheduler->>LocalRepo: log.setSynced#40;true#41;#59; repo.save#40;log#41;
+        LocalRepo->>LocalDB: UPDATE skeleton_log SET synced=true, synced_at=NOW#40;#41; WHERE id=?
     end
 ```
 
