@@ -41,11 +41,11 @@ The `LogSyncScheduler` runs every 30 seconds and pushes unsynced logs to the rem
 
 ```mermaid
 sequenceDiagram
-    participant Scheduler as LogSyncScheduler (@Scheduled)
+    participant Scheduler as LogSyncScheduler
     participant LocalRepo as SkeletonLogRepository
-    participant LocalDB as Local MySQL (:3306)
-    participant RemoteAPI as Remote Backend (:8080)
-    participant RemoteDB as Remote MySQL (:3307)
+    participant LocalDB as Local MySQL
+    participant RemoteAPI as Remote Backend
+    participant RemoteDB as Remote MySQL
 
     Scheduler->>LocalRepo: findBySyncedFalse()
     LocalRepo->>LocalDB: SELECT * FROM skeleton_log WHERE synced = false
