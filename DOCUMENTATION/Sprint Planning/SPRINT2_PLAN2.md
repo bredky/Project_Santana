@@ -53,7 +53,7 @@
 
 ### Issue A — Deploy full stack to Raspberry Pi
 
-> **Title:** As a team, we want the full application stack deployed and running on the Raspberry Pi 5, so that the tuner operates as a standalone device.
+> **Title:** As a team, we want the full application stack deployed and running on the Raspberry Pi 5, so that the tuner operates as a standalone device. 
 
 **Description:** Deploy the complete system—local MySQL (Docker), Java Spring Boot Manager, and Python FastAPI Core—onto the Raspberry Pi 5. Create a startup script or `systemd` services so everything launches on boot. Verify end-to-end: a user connects from a laptop, selects a preset, taps Tune, and the motor spins based on detected pitch.
 
@@ -65,7 +65,7 @@
 - [ ] Logs show up in both local and remote databases
 - [ ] A README section documents how to deploy and restart the services
 
-**Labels:** `CS506: Architecture`, `CS506: Backend Dev`
+**Labels:** `CS506: Architecture`, `CS506: Backend Dev`, `CS506: GenAI`, `MCP tool-created issue`
 **Weight:** 5
 
 ---
@@ -83,7 +83,7 @@
 - [ ] Ventilation slots prevent overheating during extended use
 - [ ] Photos of the printed prototype are added to the repo or README
 
-**Labels:** `CS506: Architecture`
+**Labels:** `CS506: Architecture`, `CS506: GenAI`, `MCP tool-created issue`
 **Weight:** 3
 
 ---
@@ -92,7 +92,7 @@
 
 > **Title:** As a team, we want a scripted integration test that tunes a real guitar string from out-of-tune to in-tune, so that we can validate the complete closed-loop system.
 
-**Description:** With the motor, servo, audio input, PID controller, and FastAPI all wired together, run a scripted test: pluck a string, detect pitch, run the PID loop, actuate the motor, and verify the pitch converges to the target within ±1 Hz. Log the convergence curve (time vs. Hz) to a file.
+**Description:** With the motor, servo, audio input, PID controller, and FastAPI all wired together, run a scripted test: pluck a string, detect pitch, run the PID loop, actuate the motor, and verify the pitch converges to the target within ±1 Hz. Log the convergence curve (time vs. Hz) to a file. We can use this test to fine-tune the algorithm going forward.
 
 **Acceptance Criteria:**
 - [ ] Test script sends `POST /tune` with a target frequency matching one guitar string
@@ -101,7 +101,7 @@
 - [ ] Test script reports PASS/FAIL and the number of PID iterations required
 - [ ] Results are committed to `RESEARCH/` or `DOCUMENTATION/`
 
-**Labels:** `CS506: Backend Dev`
+**Labels:** `CS506: Backend Dev`, `CS506: GenAI`, `MCP tool-created issue`
 **Weight:** 5
 
 ---
@@ -118,7 +118,7 @@
 - [ ] Gains are validated against at least two presets (e.g., E Standard and Drop D)
 - [ ] Each string converges to target without oscillation exceeding ±2 Hz
 
-**Labels:** `CS506: Backend Dev`
+**Labels:** `CS506: Backend Dev`, `CS506: GenAI`, `MCP tool-created issue`
 **Weight:** 3
 
 ---
@@ -130,12 +130,13 @@
 **Description:** Add a needle/bar pitch meter to the Tuner tab that shows the current detected frequency relative to the target. Poll `/api/tuning/state` (which already returns `current_hz`) and render a visual indicator: green when within ±1 Hz, yellow within ±5 Hz, red otherwise.
 
 **Acceptance Criteria:**
+*Tweak these to how you actually want to design the pitch meter.*
 - [ ] A pitch meter component renders on the Tuner tab when a tuning session is active
 - [ ] The meter updates at least every 500 ms based on the state poller
 - [ ] Color coding: green (in-tune), yellow (close), red (far)
 - [ ] The numeric current Hz and target Hz are displayed alongside the meter
 
-**Labels:** `CS506: Frontend Dev`
+**Labels:** `CS506: Frontend Dev`, `CS506: GenAI`, `MCP tool-created issue`
 **Weight:** 3
 
 ---
@@ -144,7 +145,7 @@
 
 > **Title:** As a user, I want the web dashboard to look polished and be easy to use on a laptop or desktop browser, so that I can control the tuner from my computer while sitting with my guitar.
 
-**Description:** The primary use case is a guitarist with a laptop or desktop on a desk nearby. Audit and update `index.html` CSS so the string grid, preset selector, tune/stop buttons, and log table are well-sized and visually clean on standard desktop viewports (1280 px+). Ensure consistent spacing, readable fonts, and a professional look across Chrome, Firefox, and Edge.
+**Description:** A semi-final polish of the dashboard. The primary use case is a guitarist with a laptop or desktop on a desk nearby. Audit and update `index.html` CSS so the string grid, preset selector, tune/stop buttons, and log table are well-sized and visually clean on standard desktop viewports (1280 px+). Ensure consistent spacing, readable fonts, and a professional look across Chrome, Firefox, and Edge.
 
 **Acceptance Criteria:**
 - [ ] All UI elements are well-sized and clearly readable on a 1280 px-wide viewport
@@ -153,10 +154,46 @@
 - [ ] Log table fits within the viewport width without unnecessary scrolling
 - [ ] Tested in 2-3 browsers (Chrome, Firefox, Edge, Brave, etc.) on a laptop/desktop
 
-**Labels:** `CS506: Frontend Dev`
+**Labels:** `CS506: Frontend Dev`, `CS506: GenAI`, `MCP tool-created issue`
 **Weight:** 2
 
 **blocked by issue E**
 
 ---
 
+### Issue G — Add unit tests for the remote-backend
+
+> **Title:** As a developer, I want unit tests for the remote-backend's DeviceLogController and sync endpoint, so that regressions are caught.
+
+**Description:** The remote-backend (`embedded/remote-backend/`) currently only has the auto-generated `DemoApplicationTests.java` boilerplate. The local backend already has 36+ JUnit tests as a model. Add controller and service-layer tests covering `POST /api/logs/sync`, validation of `DeviceLogSyncRequest`, and error cases (empty body, malformed JSON). This is a prerequisite for the CI/CD pipeline (#54) to be meaningful for the remote tier.
+
+**Acceptance Criteria:**
+- [ ] At least 5 JUnit tests exist covering `DeviceLogController` happy-path and error responses
+- [ ] Tests use `@WebMvcTest` or `MockMvc` following the same patterns as the local backend tests
+- [ ] `./gradlew test` in `embedded/remote-backend/` passes with all new tests green
+- [ ] Tests are included in the CI/CD pipeline (#54) test stage
+
+**Labels:** `CS506: Backend Dev`, `CS506: GenAI`, `MCP tool-created issue`
+**Weight:** 2
+
+---
+
+### Issue H — Graceful error handling when Python Core is unreachable
+
+> **Title:** As a developer, I want the Java Manager to handle Python Core connection failures gracefully, so that the dashboard remains usable and informative even if the hardware service is down.
+
+**Description:** `TuningService.java` currently has `//TODO: add call to python core` stubs. When #49 wires those calls, a network failure (Core not running, Pi rebooting, etc.) will throw an unhandled exception and return a 500 to the frontend. Add a try/catch around every `RestTemplate` call to the Core, transition `TuningState` to `ERROR` with a descriptive message, and surface the error on the dashboard so the user knows what went wrong.
+
+**Acceptance Criteria:**
+- [ ] If `POST http://core/tune` fails, `TuningState` transitions to `ERROR` with message "Hardware service unreachable"
+- [ ] If `POST http://core/stop` fails, the state still transitions to `IDLE` locally (best-effort stop)
+- [ ] If `GET http://core/status` fails during polling, `TuningState.message` shows a warning but does not crash the poller
+- [ ] The frontend status banner displays the error message from `TuningState` in red
+- [ ] Unit tests mock a `RestTemplate` timeout/exception and assert the correct `TuningState` transitions
+
+**Labels:** `CS506: Backend Dev`, `CS506: GenAI`, `MCP tool-created issue`
+**Weight:** 2
+
+**blocked by issue #49**
+
+---
