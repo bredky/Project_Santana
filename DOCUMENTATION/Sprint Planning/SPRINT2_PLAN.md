@@ -1,4 +1,4 @@
-# Sprint 2 Plan — Project Santana
+# Sprint 2 Plan Part 1— Project Santana
 
 ## Current State
 
