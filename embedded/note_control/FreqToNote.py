@@ -51,9 +51,9 @@ class FreqToNote:
     def noteTuned(self, freq: float, stringIndex: int, confidence: float):
         # check inputs
         if (confidence < 0.8):
-            return "confidence too low, play string"
+            return "confidence too low, play string", None
         if (freq > self.freqInputUpperBound) | (freq < self.freqInputLowerBound):
-            return "input freq out of bounds"
+            return "input freq out of bounds", None
         
         # determine tuning status
         if (freq < self.tuningSetFreqLowerLim[stringIndex]): 

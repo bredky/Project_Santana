@@ -2,25 +2,30 @@ import sounddevice as sd
 import numpy as np
 import time as ty
 
-import sys
-import os
-
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-sys.path.append(os.path.join(project_root, 'frequency_mapping'))
-sys.path.append(os.path.join(project_root, 'YinPitch'))
-
 from yin_pitch import yin_pitch
-from FreqToNote import assignFreqToNote
+from FreqToNote import FreqToNote
 
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096
 HOP_SIZE = 1024
-DEVICE_INDEX = 1
+DEVICE_INDEX = 3
 
 SLEEP_MULTIPLIER = 5.0
 
 buffer = np.zeros(FRAME_SIZE)
 recent_freqs = []
+global inTunes
+global strIndex
+global state
+inTunes = 0
+strIndex = 0
+state = True
+
+tuningSetNotes = ["E4", "B3", "G3", "D3", "A2", "E2"]
+tuningSetFreqRef = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
+lowConfidence = 0.5
+
+tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
 
 def audio_callback(indata, frames, time, status):
     global buffer, recent_freqs
@@ -35,6 +40,18 @@ def audio_callback(indata, frames, time, status):
     # append newest audio at the tail
     buffer[-n:] = new_samples
 
+def stop():
+    state = False
+
+def nextString():
+    global inTunes, strIndex
+    next = input("Would you like to tune the next string? (y/n): ")
+    if next.lower() == 'y':
+        strIndex = (strIndex + 1) % 6
+        inTunes = 0
+    else:
+        inTunes /= 2
+
 with sd.InputStream(
     device=DEVICE_INDEX,
     samplerate=SAMPLE_RATE,
@@ -43,8 +60,9 @@ with sd.InputStream(
     dtype='float32',
     callback=audio_callback
 ):
-    print("Listening...")
-    while True:
+    print("Listening... play string ", tuningSetNotes[strIndex])
+    
+    while state:
         frame = buffer.copy()
         rms = np.sqrt(np.mean(frame**2))
 
@@ -52,9 +70,16 @@ with sd.InputStream(
             # estimate fundamental between 70–400 Hz, typical speech range
             freq, conf = yin_pitch(frame, SAMPLE_RATE, 70, 400)
             if freq is not None and conf is not None:
-                note, result = assignFreqToNote(freq, conf)
+                note, result = tuner.noteTuned(freq, strIndex, conf)
                 if note is not None and result is not None:
-                    print("Note:",note," Result:",result," freq:",freq," conf:",conf)
+                    if result == "in_tune":
+                        inTunes += 1
+                    if inTunes >= 10:
+                        print("String", tuningSetNotes[strIndex], "is in tune!")
+                        nextString()
+                    else:
+                        print("Note:",note," Result:",result," freq:",freq," conf:",conf)
+
             
         ty.sleep((HOP_SIZE / SAMPLE_RATE) * SLEEP_MULTIPLIER)
         pass
