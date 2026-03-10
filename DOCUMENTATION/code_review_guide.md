@@ -75,9 +75,9 @@ public class LocalBackendApplication {           //    2. @EnableAutoConfigurati
 
 ## 1.3 Models — The data structures
 
-### `TuningState.java` — Not a database entity, just a POJO
+### `TuningState.java` — Not a database entity, just a class
 
-This is an **in-memory object** that represents the current tuning session. It is *not* stored in the database.
+This is an **in-memory object** that represents the current tuning session. 
 
 ```java
 public class TuningState {
