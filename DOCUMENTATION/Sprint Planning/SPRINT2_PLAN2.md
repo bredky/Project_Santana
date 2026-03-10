@@ -106,17 +106,17 @@
 
 ---
 
-### Issue D — PID tuning & gain calibration across presets and strings
+### Issue D — PID tuning & gain calibration
 
-> **Title:** As a developer, I want PID gains calibrated per-string and per-preset, so that the motor responds correctly regardless of the chosen tuning.
+> **Title:** As a developer, I want PID gains calibrated and validated, so that the motor converges accurately for any target frequency.
 
-**Description:** Different presets (E Standard, Drop D, Open G, etc.) assign different target frequencies to each string, which changes the string tension and torque required. Run tuning experiments across multiple presets and all 6 strings, record overshoot/undershoot, and determine optimal kp/ki/kd values. Store gains in a config file keyed by preset + string index that the FastAPI server loads at startup.
+**Description:** Run tuning experiments across multiple presets and all 6 strings to find a single set of kp/ki/kd values that works well across the board. The PID logic adapts to different target frequencies on its own, so we do not need per-preset or per-string gain mappings — just one well-tuned set of gains. Record overshoot/undershoot data and iterate until convergence is smooth.
 
 **Acceptance Criteria:**
-- [ ] A `pid_config.json` (or similar) file maps `(preset, string_index)` to `{kp, ki, kd}` values
-- [ ] FastAPI `/tune` endpoint selects the correct gains based on the active preset and string
-- [ ] Gains are validated against at least two presets (e.g., E Standard and Drop D)
+- [ ] A single set of `{kp, ki, kd}` gains is determined and configured in the FastAPI server
+- [ ] Gains are validated against at least two presets (e.g., E Standard and Drop D) across all 6 strings
 - [ ] Each string converges to target without oscillation exceeding ±2 Hz
+- [ ] Calibration results (overshoot data, iteration counts) are documented in `RESEARCH/` (optional)
 
 **Labels:** `CS506: Backend Dev`, `CS506: GenAI`, `MCP tool-created issue`
 **Weight:** 3
