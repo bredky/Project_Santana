@@ -36,3 +36,16 @@ CREATE TABLE IF NOT EXISTS skeleton_log (
     created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     synced_at  TIMESTAMP    NULL
 );
+
+-- Seed Data: Standard tuning presets
+INSERT INTO preset (name, string_e2, string_a, string_d, string_g, string_b, string_e4)
+VALUES
+  ('E Standard', 82.41, 110.00, 146.83, 196.00, 246.94, 329.63),
+  ('Drop D',     73.42, 110.00, 146.83, 196.00, 246.94, 329.63)
+ON DUPLICATE KEY UPDATE
+  string_e2=VALUES(string_e2),
+  string_a=VALUES(string_a),
+  string_d=VALUES(string_d),
+  string_g=VALUES(string_g),
+  string_b=VALUES(string_b),
+  string_e4=VALUES(string_e4);
