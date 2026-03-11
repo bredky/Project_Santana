@@ -8,7 +8,7 @@ stages:
   - test
 
 # Runs pylint on project and saves report.
-python-core-lint-job:   
+python-lint-job:   
   stage: lint   
   tags:
     - cs506
@@ -37,8 +37,8 @@ java-lint-job:
     - chmod +x embedded/remote-backend/gradlew
   script:
     # Run checkstyle through gradle.
-    - ./embedded/backend/gradlew
-    - ./embedded/remote-backend/gradlew
+    - ./embedded/backend/gradlew checkstyle
+    - ./embedded/remote-backend/gradlew checkstyle
   artifacts:
     when: always
     paths:
