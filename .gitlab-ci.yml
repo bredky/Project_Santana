@@ -3,12 +3,54 @@
 
 # Stages of the pipeline.
 stages:
+  - lint
   - build
   - test
 
+# Runs pylint on project and saves report.
+python-lint-job:   
+  stage: lint   
+  tags:
+    - cs506
+  image: python:3.11
+  before_script:
+    - pip install -r embedded/core/requirements.txt
+    - pip install -r embedded/note_control/requirements.txt
+    - pip install pylint pylint-gitlab
+  script:
+    # Run pylint with the gitlab codeclimate format save save in json.
+    - pylint --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate . > codeclimate.json
+  artifacts:
+    when: always
+    reports:
+      # Save the report json as an artifact.
+      codequality: codeclimate.json
+
+# Runs pylint on project and saves report.
+java-lint-job:   
+  stage: lint   
+  tags:
+    - cs506
+  image: eclipse-temurin:21
+  before_script:
+    - chmod +x embedded/backend/gradlew
+    - chmod +x embedded/remote-backend/gradlew
+  script:
+    # Run checkstyle through gradle.
+    - ./embedded/backend/gradlew
+    - ./embedded/remote-backend/gradlew
+  artifacts:
+    when: always
+    paths:
+      - embedded/backend/build/reports/checkstyle/
+      - embedded/remote-backend/build/reports/checkstyle/
+
 # Builds each code module. Runs before testing.
-build-job:
+build-backend-job:
   stage: build
+  tags:
+    - cs506
+  image: eclipse-temurin:21
   script:
     - echo "Compiling the code..."
     - echo "Compile complete."
@@ -18,7 +60,7 @@ unit-test-job:
   stage: test
   tags:
     - cs506
-  image: python
+  image: python:3.11
   before_script:
     - pip install numpy
   script:
@@ -29,10 +71,3 @@ unit-test-job:
     expire_in: 30 days
     paths:
       - results.log
-
-# Runs linter after building the code modules.
-lint-test-job:   
-  stage: test    
-  script:
-    - echo "Linting code... This will take about 10 seconds."
-    - echo "No lint issues found."

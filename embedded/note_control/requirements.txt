@@ -1,1 +1,4 @@
 gpiozero
+sounddevice
+numpy
+scipy
