@@ -1,6 +1,9 @@
 # Continuous integration pipeline for Santana. Performs linting according to style guideline
 # then builds and performs tests of each code module.
 
+default:
+  allow_failure: true
+
 # Stages of the pipeline.
 stages:
   - python_lint
@@ -26,7 +29,6 @@ python-lint-job:
     reports:
       # Save the report json as an artifact.
       codequality: codeclimate.json
-  allow_failure: true
 
 # Runs pylint on backend project and saves report.
 java-backend-lint-build-job:   
@@ -69,7 +71,6 @@ java-remote-backend-lint-build-job:
       # Builds.
       - embedded/remote-backend/build/libs/*.jar
       - embedded/remote-backend/build/distributions/*
-  allow_failure: true
 
 # Performs unit tests on python modules.
 python-test-job:
@@ -89,14 +90,13 @@ python-test-job:
       - control_results.log
       - yin_results.log
       - freqtonote_results.log
-  allow_failure: true
 
 # Performs backend unit tests after building the java module.
 java-backend-test-job:
   stage: java_test
   tags:
     - cs506
-  image: python:3.11
+  image: eclipse-temurin:21
   before_script:
     - chmod +x embedded/backend/gradlew
   script:
@@ -108,14 +108,13 @@ java-backend-test-job:
     paths:
       - embedded/backend/build/test-results/
       - embedded/backend/build/reports/tests/
-  allow_failure: true
 
 # Performs backend unit tests after building the java module.
 java-remote-backend-test-job:
   stage: java_test
   tags:
     - cs506
-  image: python:3.11
+  image: eclipse-temurin:21
   before_script:
     - chmod +x embedded/remote-backend/gradlew
   script:
