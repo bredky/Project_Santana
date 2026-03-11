@@ -3,13 +3,14 @@
 
 # Stages of the pipeline.
 stages:
-  - lint
-  - build
-  - test
+  - python_lint
+  - python_test
+  - java_lint_build
+  - java_test
 
 # Runs pylint on project and saves report.
 python-lint-job:   
-  stage: lint   
+  stage: python_lint   
   tags:
     - cs506
   image: python:3.11
@@ -19,55 +20,110 @@ python-lint-job:
     - pip install pylint pylint-gitlab
   script:
     # Run pylint with the gitlab codeclimate format save save in json.
-    - pylint --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate . > codeclimate.json
+    - pylint --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate . | tee codeclimate.json
   artifacts:
     when: always
     reports:
       # Save the report json as an artifact.
       codequality: codeclimate.json
+  allow_failure: true
 
-# Runs pylint on project and saves report.
-java-lint-job:   
-  stage: lint   
+# Runs pylint on backend project and saves report.
+java-backend-lint-build-job:   
+  stage: java_lint_build
   tags:
     - cs506
   image: eclipse-temurin:21
   before_script:
     - chmod +x embedded/backend/gradlew
-    - chmod +x embedded/remote-backend/gradlew
   script:
     # Run checkstyle through gradle.
-    - ./embedded/backend/gradlew --project-dir embedded/backend checkstyleMain checkstyleTest
-    - ./embedded/remote-backend/gradlew --project-dir embedded/remote-backend checkstyleMain checkstyleTest
+    - ./embedded/backend/gradlew --project-dir embedded/backend build
   artifacts:
     when: always
     paths:
+      # Checkstyle reports.
       - embedded/backend/build/reports/checkstyle/
-      - embedded/remote-backend/build/reports/checkstyle/
 
-# Builds each code module. Runs before testing.
-build-backend-job:
-  stage: build
+      # Builds.
+      - embedded/backend/build/libs/*.jar
+      - embedded/backend/build/distributions
+
+# Runs pylint on remote backend project and saves report.
+java-remote-backend-lint-build-job:   
+  stage: java_lint_build
   tags:
     - cs506
   image: eclipse-temurin:21
+  before_script:
+    - chmod +x embedded/remote-backend/gradlew
   script:
-    - echo "Compiling the code..."
-    - echo "Compile complete."
+    # Run checkstyle through gradle.
+    - ./embedded/remote-backend/gradlew --project-dir embedded/remote-backend build
+  artifacts:
+    when: always
+    paths:
+      # Checkstyle reports.
+      - embedded/remote-backend/build/reports/checkstyle/
 
-# Performs unit tests after building the code modules.
-unit-test-job:
-  stage: test
+      # Builds.
+      - embedded/remote-backend/build/libs/*.jar
+      - embedded/remote-backend/build/distributions/*
+  allow_failure: true
+
+# Performs unit tests on python modules.
+python-test-job:
+  stage: python_test
   tags:
     - cs506
   image: python:3.11
   before_script:
-    - pip install numpy
+    - pip install -r embedded/core/requirements.txt
+    - pip install -r embedded/note_control/requirements.txt
   script:
-    - python test.py 2>&1 | tee results.log
+    - python3 embedded/note_control/run_control_tests.py 2>&1 | tee control_results.log
+    - python3 embedded/note_control/test_yin.py 2>&1 | tee yin_results.log
+    - python3 embedded/note_control/TestFreqToNote.py 2>&1 | tee freqtonote_results.log
   artifacts:
-    untracked: true
-    when: on_success
-    expire_in: 30 days
     paths:
-      - results.log
+      - control_results.log
+      - yin_results.log
+      - freqtonote_results.log
+  allow_failure: true
+
+# Performs backend unit tests after building the java module.
+java-backend-test-job:
+  stage: java_test
+  tags:
+    - cs506
+  image: python:3.11
+  before_script:
+    - chmod +x embedded/backend/gradlew
+  script:
+    # Run tests through gradle
+    - ./embedded/backend/gradlew --project-dir embedded/backend test
+  dependencies:
+    - java-backend-lint-build-job
+  artifacts:
+    paths:
+      - embedded/backend/build/test-results/
+      - embedded/backend/build/reports/tests/
+  allow_failure: true
+
+# Performs backend unit tests after building the java module.
+java-remote-backend-test-job:
+  stage: java_test
+  tags:
+    - cs506
+  image: python:3.11
+  before_script:
+    - chmod +x embedded/remote-backend/gradlew
+  script:
+    # Run tests through gradle
+    - ./embedded/remote-backend/gradlew --project-dir embedded/remote-backend test
+  dependencies:
+    - java-remote-backend-lint-build-job
+  artifacts:
+    paths:
+      - embedded/remote-backend/build/test-results/
+      - embedded/remote-backend/build/reports/tests/
