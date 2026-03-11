@@ -9,8 +9,8 @@ class FreqToNote:
     # 0th item in the array because musicians call the highest string the 1st
     # string, and for consistency's sake, that is the convention. 
 
-    # tuningSetNotes = ["E4", "B3", "G3", "D3", "A2", "E2"]
-    # tuningSetFreqReference = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
+    # tuning_set_notes = ["E4", "B3", "G3", "D3", "A2", "E2"]
+    # tuning_set_freq_ref = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
 
     # NOTE: The above commented code is a hard coded tuning set. Uncomment to test
     # or to guarantee standard tuning. With FastAPI, tuning sets will be imported
@@ -21,49 +21,49 @@ class FreqToNote:
     # +-5 cents within reference is considered 'in tune'
     TOLERANCE_CENTS = 5
 
-    def __init__(self, tuningSetNotes: List[str], tuningSetFreqRef: List[float]):
-        if (len(tuningSetNotes) != 6) & (len(tuningSetFreqRef) != 6):
+    def __init__(self, tuning_set_notes: List[str], tuning_set_freq_ref: List[float]):
+        if (len(tuning_set_notes) != 6) & (len(tuning_set_freq_ref) != 6):
             raise ValueError("Notes and frequncy reference arrays must be 6 (6 string guitar)")
         
-        self.tuningSetNotes = tuningSetNotes
-        self.tuningSetFreqRef = tuningSetFreqRef
+        self.tuning_set_notes = tuning_set_notes
+        self.tuning_set_freq_ref = tuning_set_freq_ref
         
         # find upper/lower tuning bounds
-        centsMultiplier = 2 ** (self.TOLERANCE_CENTS / 1200)
+        cents_multiplier = 2 ** (self.TOLERANCE_CENTS / 1200)
 
-        self.tuningSetFreqUpperLim = [
-            f * centsMultiplier for f in tuningSetFreqRef
+        self.tuning_set_freq_upper_lim = [
+            f * cents_multiplier for f in tuning_set_freq_ref
         ]
 
-        self.tuningSetFreqLowerLim = [
-            f / centsMultiplier for f in tuningSetFreqRef
+        self.tuning_set_freq_lower_lim = [
+            f / cents_multiplier for f in tuning_set_freq_ref
         ]
 
         # set frequency bounds
-        self.freqInputUpperBound = 400
-        self.freqInputLowerBound = 60
+        self.freq_input_upper_bound = 400
+        self.freq_input_lower_bound = 60
 
     # isNoteInTune compares the input frequency with the frequency at that strings
     # index. This method determines if a string is flat, sharp, or in-tune. 
-    # tuningSetNotes is included for testing, although not necessary for essential
-    # funcionality. tuningSetNotes may be removed in a later iteration, closer to 
+    # tuning_set_notes is included for testing, although not necessary for essential
+    # funcionality. tuning_set_notes may be removed in a later iteration, closer to 
     # product launch. 
-    def noteTuned(self, freq: float, stringIndex: int, confidence: float):
+    def note_tuned(self, freq: float, string_index: int, confidence: float):
         # check inputs
         if (confidence < 0.8):
             return "confidence too low, play string", None
-        if (freq > self.freqInputUpperBound) | (freq < self.freqInputLowerBound):
+        if (freq > self.freq_input_upper_bound) | (freq < self.freq_input_lower_bound):
             return "input freq out of bounds", None
         
         # determine tuning status
-        if (freq < self.tuningSetFreqLowerLim[stringIndex]): 
+        if (freq < self.tuning_set_freq_lower_lim[string_index]): 
             # note is flat
-            return self.tuningSetNotes[stringIndex], "flat"
+            return self.tuning_set_notes[string_index], "flat"
             # turn motor to sharpen note
-        elif (freq > self.tuningSetFreqUpperLim[stringIndex]): 
+        elif (freq > self.tuning_set_freq_upper_lim[string_index]): 
             # note is sharp
-            return self.tuningSetNotes[stringIndex], "sharp"
+            return self.tuning_set_notes[string_index], "sharp"
             # turn motor to flatten note
         else: 
             # note is properly tune
-            return self.tuningSetNotes[stringIndex], "in_tune"
+            return self.tuning_set_notes[string_index], "in_tune"
