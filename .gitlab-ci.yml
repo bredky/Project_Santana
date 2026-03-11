@@ -37,8 +37,8 @@ java-lint-job:
     - chmod +x embedded/remote-backend/gradlew
   script:
     # Run checkstyle through gradle.
-    - ./embedded/backend/gradlew checkstyle
-    - ./embedded/remote-backend/gradlew checkstyle
+    - ./embedded/backend/gradlew --project-dir embedded/backend checkstyle
+    - ./embedded/remote-backend/gradlew --project-dir embedded/remote-backend checkstyle
   artifacts:
     when: always
     paths:
