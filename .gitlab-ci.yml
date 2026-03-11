@@ -86,6 +86,7 @@ python-test-job:
     - python3 -m embedded.note_control.test_yin 2>&1 | tee yin_results.log
     - python3 -m embedded.note_control.TestFreqToNote 2>&1 | tee freqtonote_results.log
   artifacts:
+    when: always
     paths:
       - control_results.log
       - yin_results.log
@@ -106,6 +107,7 @@ java-backend-test-job:
   dependencies:
     - java-backend-lint-build-job
   artifacts:
+    when: always
     paths:
       - embedded/backend/build/test-results/
       - embedded/backend/build/reports/tests/
@@ -125,6 +127,7 @@ java-remote-backend-test-job:
   dependencies:
     - java-remote-backend-lint-build-job
   artifacts:
+    when: always
     paths:
       - embedded/remote-backend/build/test-results/
       - embedded/remote-backend/build/reports/tests/
