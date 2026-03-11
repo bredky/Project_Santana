@@ -8,7 +8,7 @@ stages:
   - test
 
 # Runs pylint on project and saves report.
-python-lint-job:   
+python-core-lint-job:   
   stage: lint   
   tags:
     - cs506

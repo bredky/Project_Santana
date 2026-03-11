@@ -1,6 +1,6 @@
 import unittest
 
-from FreqToNote import FreqToNote
+from embedded.note_control.FreqToNote import FreqToNote
 
 # TODO: adjust test cases for new FreqToNote
 class TestFreqToNote(unittest.TestCase):

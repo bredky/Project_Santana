@@ -13,12 +13,12 @@ except Exception:
     sd = None
 
 try:
-    from pwm_motor import PWMMotor
+    from embedded.note_control.pwm_motor import PWMMotor
 except Exception:
     PWMMotor = None
 
-from yin_pitch import yin_pitch
-from FreqToNote import FreqToNote
+from embedded.note_control.yin_pitch import yin_pitch
+from embedded.note_control.FreqToNote import FreqToNote
 
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096
