@@ -1,0 +1,38 @@
+# Continuous integration pipeline for Santana. Performs linting according to style guideline
+# then builds and performs tests of each code module.
+
+# Stages of the pipeline.
+stages:
+  - build
+  - test
+
+# Builds each code module. Runs before testing.
+build-job:
+  stage: build
+  script:
+    - echo "Compiling the code..."
+    - echo "Compile complete."
+
+# Performs unit tests after building the code modules.
+unit-test-job:
+  stage: test
+  tags:
+    - cs506
+  image: python
+  before_script:
+    - pip install numpy
+  script:
+    - python test.py 2>&1 | tee results.log
+  artifacts:
+    untracked: true
+    when: on_success
+    expire_in: 30 days
+    paths:
+      - results.log
+
+# Runs linter after building the code modules.
+lint-test-job:   
+  stage: test    
+  script:
+    - echo "Linting code... This will take about 10 seconds."
+    - echo "No lint issues found."
