@@ -15,7 +15,7 @@ public class PresetService {
         this.repository = repository;
     }
 
-    public List<Preset> getAllPresets() {
+    public List<Preset> getAllPresets() {  // Calls Repository
         return repository.findAll();
     }
 
@@ -30,4 +30,5 @@ public class PresetService {
                 .orElseThrow(() ->
                         new RuntimeException("Preset not found: " + name));
     }
+    
 }

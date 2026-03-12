@@ -149,10 +149,7 @@
     const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
     const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
 
-    let PRESETS = [
-        { name: "E Standard", string_e2: 82.41, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
-        { name: "Drop D",     string_e2: 73.42, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
-    ];
+    let PRESETS = [];
 
     // ── State ──────────────────────────────────────────────────
     let selectedPresetIndex = 0;
@@ -161,17 +158,6 @@
     let logsLoaded = false;
 
     // ── API Layer ──────────────────────────────────────────────
-    async function loadPresets() {
-        try {
-            const presets = await apiGet(ENDPOINTS.presets);
-
-            PRESETS = presets;
-        }
-        catch (err) {
-            console.error(err);
-            setTuningState("error", "Failed to load presets");
-        }
-    }
     
     async function apiGet(url) {
         const res = await fetch(url);
@@ -187,6 +173,30 @@
         });
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
+    }
+
+    /**
+     * Loads presets from sql database to the web portal.  Called upon launching
+     * 
+     **/
+    async function loadPresets() {  
+        try {
+            const presets = await apiGet(ENDPOINTS.presets);  //calls apiGet with /api/presets
+
+            if (!Array.isArray(presets) || presets.length === 0) { //catches error
+                throw new Error("No presets found");
+            }
+
+            PRESETS = presets;  //plug presets into global variable
+
+            populatePresets();  //initializing function calls
+            renderStringGrid();
+            updateFreqDisplay();
+        }
+        catch (err) {                                   //Catch misc errors
+            console.error("Couldn't load presets: ", err);
+            setTuningState("error", "Failed to load presets");
+        }
     }
 
     // ── DOM References ─────────────────────────────────────────
@@ -402,9 +412,7 @@
     });
 
     // ── Init ───────────────────────────────────────────────────
-    populatePresets();
-    renderStringGrid();
-    updateFreqDisplay();
+    loadPresets();  //  Load presets will call others
     checkConnection();
 })();
 </script>

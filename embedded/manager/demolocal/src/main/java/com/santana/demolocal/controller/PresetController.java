@@ -2,6 +2,9 @@ package com.santana.remote.controller;
 
 import com.santana.remote.model.Preset;
 import com.santana.remote.repository.PresetRepository;
+
+import main.java.com.santana.demolocal.service.PresetService;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,15 +14,15 @@ import java.util.List;
 @CrossOrigin
 public class PresetController {
 
-    private final PresetRepository presetRepository;
+    private final PresetService service;
 
-    public PresetController (PresetRepository presetRepository) {
-        this.presetRepository = presetRepository;
+    public PresetController (PresetService service) {
+        this.service = service;
     }
 
     @GetMapping
-    public List<Preset> getAllPresets() {
-        return presetRepository.findAll();
+    public List<Preset> getAll() {  // Calls Service
+        return service.getAllPresets();
     }
 
     @GetMapping("{id}")
@@ -31,4 +34,5 @@ public class PresetController {
     public Preset getByName(@PathVariable String name) {
         return service.getPresetByName(name);
     }
+    
 }
