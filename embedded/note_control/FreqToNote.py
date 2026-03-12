@@ -22,7 +22,7 @@ class FreqToNote:
     TOLERANCE_CENTS = 5
 
     def __init__(self, tuning_set_notes: List[str], tuning_set_freq_ref: List[float]):
-        if (len(tuning_set_notes) != 6) & (len(tuning_set_freq_ref) != 6):
+        if (len(tuning_set_notes) != 6) or (len(tuning_set_freq_ref) != 6):
             raise ValueError("Notes and frequncy reference arrays must be 6 (6 string guitar)")
         
         self.tuning_set_notes = tuning_set_notes
@@ -52,7 +52,7 @@ class FreqToNote:
         # check inputs
         if (confidence < 0.8):
             return "confidence too low, play string", None
-        if (freq > self.freq_input_upper_bound) | (freq < self.freq_input_lower_bound):
+        if (freq > self.freq_input_upper_bound) or (freq < self.freq_input_lower_bound):
             return "input freq out of bounds", None
         
         # determine tuning status
