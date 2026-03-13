@@ -1,6 +1,83 @@
 # Backend
 
-This directory contains the Spring Boot application for the local backend.
+This directory contains the Spring Boot application for the local backend. The backend forwards tune/stop commands to the **Python Core** (a FastAPI tuning service) and polls it for live tuning state. Both services must be running for tuning to work.
+
+## Python Core: First-Time Setup
+
+The tuning logic runs in a separate Python process. The Java backend expects it at `http://localhost:8001` (configured via `core.base-url` in `application.properties`).
+
+### 1. Install Python
+
+- **Linux / Raspberry Pi:** `sudo apt install python3 python3-pip python3-venv`
+- **macOS:** `brew install python` or download from [python.org](https://www.python.org/downloads/)
+- **Windows:** Install from [python.org](https://www.python.org/downloads/) and ensure `python` and `pip` are on your `PATH`.
+
+Verify:
+
+```bash
+python3 --version
+pip3 --version
+```
+
+### 2. Install Dependencies
+
+From the **project root** (`Project_11/`), create a virtual environment inside `embedded/` and install the core's requirements:
+
+```bash
+cd embedded
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r core/requirements.txt
+```
+
+`core/requirements.txt` includes: `fastapi`, `uvicorn[standard]`, `numpy`, `scipy`, `sounddevice`, `pydantic`. On a Raspberry Pi with hardware you may also need `pip install -r note_control/requirements.txt` (includes `gpiozero`); on a laptop/Windows without hardware, skip it.
+
+### 3. Run the Python Core
+
+The uvicorn command must be run from the **project root** (`Project_11/`), not from `embedded/`, so that the `embedded.core.api` module path resolves correctly:
+
+```bash
+cd Project_11
+source embedded/.venv/bin/activate   # Windows: embedded\.venv\Scripts\activate
+MOCK_HARDWARE=true uvicorn embedded.core.api:app --reload --port 8001
+```
+
+On **Windows PowerShell**:
+
+```powershell
+cd Project_11
+embedded\.venv\Scripts\activate
+$env:MOCK_HARDWARE="true"
+uvicorn embedded.core.api:app --reload --port 8001
+```
+
+- **`MOCK_HARDWARE=true`** — Simulates tuning without real audio/motor hardware. Use this on any dev machine that isn't the Raspberry Pi. Omit this when running on the Pi with a real microphone and servo.
+- **`--port 8001`** — Must match `core.base-url` in `application.properties`.
+
+#### Selecting an Audio Device (Raspberry Pi / real hardware)
+
+When running with real hardware (without `MOCK_HARDWARE`), the core uses the system default audio input. To select a specific microphone, set `AUDIO_DEVICE_INDEX`. First, list available devices:
+
+```bash
+python3 -c "import sounddevice; print(sounddevice.query_devices())"
+```
+
+Find the index of your microphone in the output, then pass it when starting the core:
+
+```bash
+AUDIO_DEVICE_INDEX=3 uvicorn embedded.core.api:app --reload --port 8001
+```
+
+On **Windows PowerShell**:
+
+```powershell
+$env:AUDIO_DEVICE_INDEX="3"
+uvicorn embedded.core.api:app --reload --port 8001
+```
+
+Once uvicorn shows `Uvicorn running on http://127.0.0.1:8001`, you can start the Java backend.
+
+---
 
 ## Production Deployment and Optimization
 
@@ -10,12 +87,13 @@ Follow these steps to optimize the launch process:
 
 ### 1. Build an Executable "Fat" JAR
 
-Instead of running the application via Gradle, compile the application(from /embedded/backend) into a single executable JAR file.
+Instead of running the application via Gradle, compile the application (from `/embedded/backend`) into a single executable JAR file.
 
 ```bash
 ./gradlew bootJar
 ```
-This will create a `.jar` file in the `build/libs/` directory (e.g., `build/libs/localbackend-0.0.1-SNAPSHOT.jar`). You can now copy this JAR over to the target deployment device(or git clone the repo to the target device and run the build command there)
+
+This will create a `.jar` file in the `build/libs/` directory (e.g., `build/libs/localbackend-0.0.1-SNAPSHOT.jar`). You can now copy this JAR over to the target deployment device (or git clone the repo to the target device and run the build command there).
 
 ### 2. Create the AppCDS Archive (Training Run)
 

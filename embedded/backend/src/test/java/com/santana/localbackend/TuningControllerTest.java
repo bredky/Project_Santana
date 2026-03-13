@@ -1,6 +1,5 @@
 package com.santana.localbackend;
 
-import com.santana.localbackend.controller.TuningController;
 import com.santana.localbackend.model.TuningState;
 import com.santana.localbackend.model.TuningState.Status;
 import com.santana.localbackend.service.SkeletonLogService;
