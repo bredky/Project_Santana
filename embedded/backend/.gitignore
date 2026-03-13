@@ -6,6 +6,7 @@ build/resources
 build/generated
 build/resolvedMainClassName
 build/reports
+build/test-results
 bin/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
