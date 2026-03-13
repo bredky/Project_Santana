@@ -14,6 +14,8 @@ HELP.md
 
 ### STS ###
 .apt_generated
+# Application CDS archives
+*.jsa
 .classpath
 .factorypath
 .project
