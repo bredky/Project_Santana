@@ -7,14 +7,15 @@
 
 ## How to Use This Document
 
-This doc walks through the **entire Project Santana codebase** section by section with inline explanations. Think of it as a guided tour. The project has four major sub-applications:
+This doc walks through the **entire Project Santana codebase** section by section with inline explanations. Think of it as a guided tour. The project has five major sub-applications:
 
 | # | Sub-Application | Language | Location | Purpose |
 |---|---|---|---|---|
 | 1 | **Local Backend** | Java 21 / Spring Boot 4 | `embedded/backend/` | REST API on the Pi — tuning control, logging, preset management |
 | 2 | **Remote Backend** | Java 21 / Spring Boot 4 | `embedded/remote-backend/` | Cloud API on a Linux VM — receives synced logs from the Pi |
-| 3 | **Note Control** | Python 3 | `embedded/note-control/` | Pitch detection (YIN algorithm), PID motor control, freq-to-note mapping |
+| 3 | **Note Control** | Python 3 | `embedded/note_control/` | Pitch detection (YIN algorithm), PID motor control, freq-to-note mapping |
 | 4 | **Frontend** | Vanilla HTML/CSS/JS | `embedded/backend/src/main/resources/static/index.html` | Web dashboard served by the local backend |
+| 5 | **FastAPI Core** | Python 3 / FastAPI | `embedded/core/` | HTTP bridge between Spring Boot backend and Python tuning logic |
 
 Additional infrastructure:
 
@@ -25,7 +26,7 @@ Additional infrastructure:
 | **Docker (remote)** | `embedded/docker-compose.remote.yml` | MySQL + API containers for the cloud VM |
 | **Standalone Frontend** | `Frontend/frontend.html` | Early prototype frontend (separate from the backend-served UI) |
 
-**Recommended reading order:** Section 1 (Local Backend) → Section 2 (Remote Backend) → Section 3 (Database) → Section 4 (Frontend) → Section 5 (Note Control / Python)
+**Recommended reading order:** Section 1 (Local Backend) → Section 2 (Remote Backend) → Section 3 (Database) → Section 4 (Frontend) → Section 5 (Note Control / Python) → Section 6 (FastAPI Core)
 
 ---
 
@@ -74,14 +75,17 @@ public class LocalBackendApplication {           //    2. @EnableAutoConfigurati
 
 ## 1.3 Models — The data structures
 
-### `TuningState.java` — Not a database entity, just a POJO
+### `TuningState.java` — Not a database entity, just a class
 
-This is an **in-memory object** that represents the current tuning session. It is *not* stored in the database.
+This is an **in-memory object** that represents the current tuning session. 
 
 ```java
 public class TuningState {
 
     public enum Status { IDLE, ACTIVE, ERROR }   // ← Three possible states
+                                                  //   IDLE = no session running
+                                                  //   ACTIVE = motor/PID loop running
+                                                  //   ERROR = e.g. Python Core unreachable
 
     private Status status = Status.IDLE;         // ← Default: IDLE
     private double targetHz;                     // ← Target frequency (e.g. 110.0 for A)
@@ -90,6 +94,8 @@ public class TuningState {
     private String presetName;                   // ← "E Standard", "Drop D"
     private String message;                      // ← Status message for the UI
 ```
+
+> **Javadoc (recent):** This class and its `Status` enum now have comprehensive Javadoc explaining that fields like `targetHz` and `stringIndex` are only meaningful when status is `ACTIVE`.
 
 The `idle()` factory method creates a quick "not doing anything" state:
 
@@ -233,7 +239,7 @@ public class TuningService {
 }
 ```
 
-> **Note:** `@Service` is a singleton by default in Spring. There is ONE `TuningService` instance shared across all HTTP requests. That's why `volatile` is used — multiple request threads can read/write `currentState`.
+> **Note:** `@Service` is a singleton by default in Spring. There is ONE `TuningService` instance shared across all HTTP requests. That's why `volatile` is used — multiple request threads can read/write `currentState`. The class now includes Javadoc describing the volatile singleton pattern and future TODO to add `RestTemplate` calls to the Python Core FastAPI server.
 
 ### `SkeletonLogService.java`
 
@@ -345,6 +351,8 @@ public class TuningController {
     // Constructor injection — Spring provides both services
 ```
 
+> **Javadoc (recent):** All three endpoint methods now have detailed Javadoc including example request bodies, `@param` / `@return` tags, and cross-references to `TuningService` and `TuningState`.
+
 **`POST /api/tuning/start`** — Starts a tuning session:
 
 ```java
@@ -449,7 +457,7 @@ public record TuningRequest(double targetHz, int stringIndex,
 public record LogRequest(String deviceId, String message) {}
 ```
 
-> **Records** (Java 16+) are immutable data carriers. The compiler auto-generates the constructor, getters, `equals()`, `hashCode()`, and `toString()`. Perfect for DTOs.
+> **Records** (Java 16+) are immutable data carriers. The compiler auto-generates the constructor, getters, `equals()`, `hashCode()`, and `toString()`. Perfect for DTOs. `TuningRequest` now includes Javadoc describing each parameter (e.g. `targetHz` = target frequency in Hz, `stringIndex` = zero-based 0–5).
 
 ---
 
@@ -639,7 +647,7 @@ Both backends share the same MySQL schema. Two init scripts exist:
 
 | File | Used by | Extra content |
 |---|---|---|
-| `database/init.sql` | Local Pi (`docker-compose.yml`) | Schema only |
+| `database/init.sql` | Local Pi (`docker-compose.yml`) | Schema + seed data |
 | `database/init.remote.sql` | Remote VM (`docker-compose.remote.yml`) | Schema + seed data |
 
 ## 3.1 Docker — Local Pi (`docker-compose.yml`)
@@ -751,9 +759,9 @@ CREATE TABLE IF NOT EXISTS skeleton_log (
 );
 ```
 
-## 3.4 Seed Data — `init.remote.sql` only
+## 3.4 Seed Data — Both `init.sql` and `init.remote.sql`
 
-The remote init script includes everything from `init.sql` **plus** preset seed data:
+Both init scripts now include the same preset upsert block so that the local Pi database starts with working presets out of the box (this was previously only in the remote script):
 
 ```sql
 INSERT INTO preset (name, string_e2, string_a, string_d, string_g, string_b, string_e4)
@@ -933,11 +941,13 @@ It has a simpler UI: a string selector (1–6), target/current frequency display
 
 # Section 5 — Note Control (Python)
 
-> **Location:** `embedded/note-control/`
+> **Location:** `embedded/note_control/`
 > **Runs on:** Raspberry Pi 5
 > **Purpose:** Pitch detection, frequency-to-note mapping, and PID motor control
 
-This is the signal processing and hardware control layer. It has no web framework yet — the TODO in `TuningService.java` is where the Java backend will eventually call into this Python code.
+This is the signal processing and hardware control layer. The FastAPI Core (Section 6) wraps this code so the Java backend can call into it via HTTP.
+
+> **Directory rename:** This package was renamed from `note-control` to `note_control` (an underscore) so Python can import it as a regular package.
 
 ## 5.1 YIN Pitch Detection — `yin_pitch.py`
 
@@ -1014,6 +1024,8 @@ class FreqToNote:
             return self.tuningSetNotes[stringIndex], "in_tune"  # ← Stop motor
 ```
 
+> **Return-value fix (recent):** Error paths now return a 2-tuple `(message, None)` instead of a bare string so that callers can always unpack `note, result = noteTuned(...)`.
+
 > **Cents** are a logarithmic unit for measuring pitch intervals. 100 cents = 1 semitone. ±5 cents is roughly the threshold of what the human ear perceives as "in tune."
 
 ## 5.3 PID Controller — `pid.py`
@@ -1086,28 +1098,214 @@ if rms > 0.01:
     print("freq:", freq, " conf:", conf)
 ```
 
-### `LiveNoteDetection.py` — Pitch detection + note assignment
+### `LiveNoteDetection.py` — Interactive tuning loop
 
-Same audio pipeline but adds the `FreqToNote` mapping:
+Same audio pipeline but adds `FreqToNote` mapping **plus** an in-tune counter and interactive string-stepping:
 
 ```python
-if rms > 0.01:
-    freq, conf = yin_pitch(frame, SAMPLE_RATE, 70, 400)
-    if freq is not None and conf is not None:
-        note, result = assignFreqToNote(freq, conf)
-        if note is not None and result is not None:
-            print("Note:", note, " Result:", result, " freq:", freq, " conf:", conf)
+tuner = FreqToNote(tuningSetNotes, tuningSetFreqRef)
+inTunes = 0
+strIndex = 0
+state = True
+
+while state:
+    frame = buffer.copy()
+    rms = np.sqrt(np.mean(frame**2))
+
+    if rms > 0.01:
+        freq, conf = yin_pitch(frame, SAMPLE_RATE, 70, 400)
+        if freq is not None and conf is not None:
+            note, result = tuner.noteTuned(freq, strIndex, conf)
+            if note is not None and result is not None:
+                if result == "in_tune":
+                    inTunes += 1
+                if inTunes >= 10:
+                    print("String", tuningSetNotes[strIndex], "is in tune!")
+                    # Prompt user to move to next string
+                    nextString()          # ← increments strIndex, resets inTunes
+                else:
+                    print("Note:", note, " Result:", result, " freq:", freq, " conf:", conf)
 ```
 
-## 5.6 Closed-Loop Tuning Flow (Conceptual)
+> **Key change from the original:** Rather than just printing the result, the script now counts consecutive `"in_tune"` readings and considers a string tuned after 10 detections. It then prompts the user to advance to the next string.
 
-When all pieces connect, the tuning loop will work like this:
+## 5.6 Tuning Session Orchestration — `string_tuning.py`
+
+This new module provides a `TuningSession` class that ties together all the note-control pieces (YIN, FreqToNote, PID, motor) into a single, thread-safe run loop that the FastAPI Core calls.
+
+```python
+class TuningSession:
+    def __init__(self, tuning_notes, tuning_freqs,
+                 device_index=None, mock_hardware=None):
+        self.tuner = FreqToNote(tuning_notes, tuning_freqs)
+        self.motor = ...                         # ← PWMMotor or None
+        self.buffer = np.zeros(FRAME_SIZE)       # Circular audio buffer
+        self.status = "idle"                     # idle | tuning | done | error
+        self._thread = None
+        self._stop_event = threading.Event()
+
+    def start(self, target_hz, string_index):
+        # Stops any existing session, then spawns a daemon thread.
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._stop_event.set()
+        if self._thread: self._thread.join(timeout=1.0)
+        self.status = "idle"
+
+    def get_status(self):
+        return {
+            "state": self.status,
+            "current_hz": self.current_hz,
+            "target_hz": self.target_hz,
+            "confidence": self.confidence,
+            "string_index": self.string_index,
+        }
+```
+
+**Two run modes:**
+
+| Mode | Method | When |
+|---|---|---|
+| **Live** | `_run_live()` | Real hardware — opens `sd.InputStream`, reads audio, runs YIN + FreqToNote + optional motor control |
+| **Mock** | `_run_mock()` | Dev/testing — simulates convergence toward `target_hz` with noise |
+
+Both modes count `in_tune` readings (threshold: 10) and transition the session status from `"tuning"` → `"done"`.
+
+> **Mock mode** is activated by the `MOCK_HARDWARE=true` environment variable. This lets the full stack run on a laptop without audio hardware.
+
+---
+
+## 5.7 Closed-Loop Tuning Flow
+
+With the FastAPI Core in place, the tuning loop is now **fully connected** (no more TODOs):
 
 ```
-1. User selects string + preset in frontend → POST /api/tuning/start
-2. Java backend sends target frequency to Python core (TODO)
-3. Python reads audio via USB ADC → yin_pitch() → FreqToNote.noteTuned()
+1. User selects string + preset in frontend → POST /api/tuning/start (Java)
+2. Java backend will forward to Python FastAPI → POST /tune (Python)
+3. TuningSession opens audio stream → yin_pitch() → FreqToNote.noteTuned()
 4. If flat/sharp → PID calculates error → PWMMotor turns servo
-5. Loop: re-read audio → check again → adjust → until "in_tune"
-6. Python signals Java that tuning is complete → status changes to IDLE
+5. Loop: re-read audio → check again → adjust → until 10 × "in_tune"
+6. TuningSession.status transitions to "done" → GET /status returns completion
 ```
+
+---
+
+# Section 6 — FastAPI Core (Python)
+
+> **Location:** `embedded/core/`
+> **Runs on:** Raspberry Pi 5 (port **8001** by default)
+> **Purpose:** Thin HTTP bridge so the Java Spring Boot backend can control the Python tuning logic
+
+This is the new sub-application that fills the `TODO: add call to python core` gap in `TuningService.java`. It exposes three endpoints that map directly to `TuningSession` methods.
+
+## 6.1 Entry Point — `api.py`
+
+```python
+"""FastAPI surface for the embedded tuning core."""
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from .tuner import tuner_service
+
+app = FastAPI()
+
+class TuneRequest(BaseModel):
+    target_hz: float = Field(..., gt=0, description="Target frequency in Hz")
+    string_index: int = Field(
+        ..., ge=0, le=5, description="Zero-based string index (0 = high E4)"
+    )
+```
+
+### Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/` | Health check — returns `{"service": "tuner-core", "status": "ok"}` |
+| `GET` | `/status` | Returns the current `TuningSession` status (`idle`, `tuning`, `done`, `error`) |
+| `POST` | `/tune` | Starts a tuning session for the given `target_hz` and `string_index` |
+| `POST` | `/stop` | Stops the current tuning session |
+
+```python
+@app.post("/tune")
+async def tune(request: TuneRequest):
+    try:
+        tuner_service.start(request.target_hz, request.string_index)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "state": "tuning",
+        "target_hz": request.target_hz,
+        "string_index": request.string_index,
+    }
+
+@app.post("/stop")
+async def stop():
+    tuner_service.stop()
+    return {"state": "idle"}
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    tuner_service.stop()           # ← Ensures background tuning thread is halted
+```
+
+> **Pydantic validation:** `TuneRequest` validates that `target_hz > 0` and `0 ≤ string_index ≤ 5` before the handler runs. Invalid requests automatically receive a `422 Unprocessable Entity` response.
+
+## 6.2 Service Singleton — `tuner.py`
+
+```python
+"""Service wrapper around the TuningSession for API consumption."""
+
+import threading
+from embedded.note_control.string_tuning import TuningSession, create_session
+
+class TunerService:
+    def __init__(self):
+        self._session: TuningSession = create_session()
+        self._lock = threading.Lock()
+
+    def start(self, target_hz: float, string_index: int):
+        with self._lock:
+            self._session.start(target_hz, string_index)
+
+    def stop(self):
+        with self._lock:
+            self._session.stop()
+
+    def get_status(self):
+        return self._session.get_status()
+
+# Singleton instance used by FastAPI routes
+tuner_service = TunerService()
+```
+
+> **Thread-safety:** The `_lock` guards `.start()` and `.stop()` since multiple HTTP requests could arrive concurrently. `.get_status()` reads atomically from the session’s own lock.
+
+## 6.3 Running the FastAPI Core
+
+```bash
+# From the repo root:
+PYTHONPATH=.. AUDIO_DEVICE_INDEX=3 uvicorn embedded.core.api:app --reload --port 8001
+
+# Quick smoke test:
+curl -X POST http://localhost:8001/tune \
+  -H "Content-Type: application/json" \
+  -d '{"target_hz":110,"string_index":4}'
+
+curl http://localhost:8001/status
+curl -X POST http://localhost:8001/stop
+```
+
+## 6.4 Dependencies — `requirements.txt`
+
+```
+fastapi
+uvicorn[standard]
+numpy
+scipy
+sounddevice
+pydantic
+```
+
+> **Architecture note:** The FastAPI Core is intentionally thin — it delegates all heavy lifting to `TuningSession` in `note_control/string_tuning.py`. This keeps the API surface small and the tuning logic reusable outside of HTTP contexts.
