@@ -7,5 +7,9 @@ import java.util.Optional;
 
 public interface PresetRepository extends JpaRepository<Preset, Long> {
 
+    //findAll executes SELECT * FROM Presets
+
+    //findById 
+
     Optional<Preset> findByName(String name);
 }

@@ -11,11 +11,11 @@ public class PresetService {
 
     private final PresetRepository repository;
 
-    public PresetService(PresetRepository repository) {
+    public PresetService(PresetRepository repository) { //create reposityory
         this.repository = repository;
     }
 
-    public List<Preset> getAllPresets() {
+    public List<Preset> getAllPresets() {               //called automatically
         return repository.findAll();
     }
 

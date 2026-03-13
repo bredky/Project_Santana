@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santana Tuner</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* ── Header ─────────────────────────────────────────── */
+        header { background: #1a1a2e; padding: 0.8rem 2rem; border-bottom: 2px solid #e94560; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.3rem; color: #fff; letter-spacing: 0.5px; }
+        header .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        header .status-dot.ok { background: #4caf50; }
+        header .status-dot.err { background: #e94560; }
+        #connectionStatus { font-size: 0.8rem; color: #aaa; display: flex; align-items: center; }
+
+        /* ── Earless Tabs ───────────────────────────────────── */
+        .tab-bar { display: flex; background: #1a1a2e; border-bottom: 1px solid #2a2a4a; padding: 0 2rem; }
+        .tab-bar button { background: none; border: none; color: #666; font-size: 0.85rem; font-weight: 600; padding: 0.7rem 1.5rem; cursor: pointer; border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s; letter-spacing: 0.3px; }
+        .tab-bar button:hover { color: #aaa; }
+        .tab-bar button.active { color: #e94560; border-bottom-color: #e94560; }
+
+        /* ── Pages ──────────────────────────────────────────── */
+        .page { display: none; flex: 1; }
+        .page.visible { display: block; }
+
+        /* ── Tuner Page ─────────────────────────────────────── */
+        .tuner-wrap { max-width: 540px; margin: 1.5rem auto; padding: 0 1rem; }
+
+        .preset-row { margin-bottom: 1.2rem; }
+        .preset-row select { background: #1a1a2e; color: #e0e0e0; border: 1px solid #2a2a4a; border-radius: 4px; padding: 0.45rem 0.6rem; font-size: 0.85rem; width: 100%; }
+        .preset-row select:focus { outline: none; border-color: #e94560; }
+
+        .string-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6rem; margin-bottom: 1.2rem; }
+        .string-cell { padding: 1rem 0.25rem; border-radius: 6px; background: #1a1a2e; border: 2px solid #2a2a4a; text-align: center; cursor: pointer; transition: border-color 0.12s, background 0.12s; }
+        .string-cell:hover { border-color: #5a3a6a; }
+        .string-cell.active { border-color: #e94560; background: #2a1a2e; }
+        .string-cell .note { font-size: 1.3rem; font-weight: 700; line-height: 1; }
+        .string-cell .freq { font-size: 0.65rem; color: #888; margin-top: 4px; }
+
+        .freq-row { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1rem; font-size: 0.8rem; color: #888; }
+        .freq-row strong { color: #e0e0e0; font-size: 0.95rem; }
+
+        .tuning-status { text-align: center; padding: 0.6rem; border-radius: 4px; font-size: 0.85rem; margin-bottom: 1.2rem; }
+        .tuning-status.idle { background: #1a2a1a; color: #4caf50; }
+        .tuning-status.active { background: #2a2a1a; color: #ffc107; }
+        .tuning-status.error { background: #2a1a1a; color: #e94560; }
+
+        .action-row { display: flex; gap: 0.75rem; }
+        .action-row .btn { flex: 1; padding: 0.85rem; font-size: 1rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; transition: opacity 0.15s; }
+        .action-row .btn:hover { opacity: 0.85; }
+        .action-row .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .action-row .btn-tune { background: #e94560; color: #fff; }
+        .action-row .btn-stop { background: #3a3a5a; color: #e0e0e0; }
+
+        /* ── Logs Page ──────────────────────────────────────── */
+        .logs-wrap { max-width: 820px; margin: 1.5rem auto; padding: 0 1rem; }
+        .logs-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+        .logs-header h2 { font-size: 1rem; color: #e94560; }
+        .btn-sm { padding: 0.3rem 0.7rem; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: 600; background: #3a3a5a; color: #e0e0e0; }
+        .btn-sm:hover { opacity: 0.85; }
+
+        .log-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        .log-table th { text-align: left; color: #888; padding: 0.4rem; border-bottom: 1px solid #2a2a4a; font-weight: 600; }
+        .log-table td { padding: 0.4rem; border-bottom: 1px solid #1a1a2e; }
+        .log-table .sync-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 3px; }
+        .log-table .sync-badge.synced { background: #1a2a1a; color: #4caf50; }
+        .log-table .sync-badge.pending { background: #2a2a1a; color: #ffc107; }
+
+        #logTableContainer { max-height: 420px; overflow: hidden; position: relative; }
+        #logTableContainer.expanded { max-height: none; }
+        #showMoreBtn { display: none; width: 100%; margin-top: 0.5rem; background: none; color: #888; border: 1px dashed #3a3a5a; border-radius: 4px; padding: 0.4rem; font-size: 0.75rem; cursor: pointer; }
+        #showMoreBtn:hover { color: #e0e0e0; border-color: #e94560; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Santana Tuner</h1>
+    <span id="connectionStatus"><span class="status-dot err"></span>Checking...</span>
+</header>
+
+<nav class="tab-bar">
+    <button class="tab-btn active" data-page="tunerPage">Tuner</button>
+    <button class="tab-btn" data-page="logsPage">Logs</button>
+</nav>
+
+<!-- ── Tuner Page ──────────────────────────────────────── -->
+<div id="tunerPage" class="page visible">
+    <div class="tuner-wrap">
+
+        <div class="preset-row">
+            <select id="presetSelect"></select>
+        </div>
+
+        <div id="stringGrid" class="string-grid"></div>
+
+        <div class="freq-row">
+            <span>Target <strong id="targetFreqDisplay">--</strong> Hz</span>
+            <span>Current <strong id="currentFreqDisplay">--</strong> Hz</span>
+        </div>
+
+        <div id="tuningStatus" class="tuning-status idle">Select a string and press Tune</div>
+
+        <div class="action-row">
+            <button id="tuneBtn" class="btn btn-tune">Tune</button>
+            <button id="stopBtn" class="btn btn-stop" disabled>Stop</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- ── Logs Page ───────────────────────────────────────── -->
+<div id="logsPage" class="page">
+    <div class="logs-wrap">
+
+        <div class="logs-header">
+            <h2>Log History</h2>
+            <button id="refreshLogsBtn" class="btn-sm">Refresh</button>
+        </div>
+
+        <div id="logTableContainer">
+            <p style="color:#666; font-size:0.85rem;">No logs loaded.</p>
+        </div>
+        <button id="showMoreBtn">Show more &#x25BE;</button>
+
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    // ── Configuration ──────────────────────────────────────────
+    const API_BASE = "";
+
+    const ENDPOINTS = {
+        skeletonLogs:   API_BASE + "/api/skeleton/logs",
+        tuningStart:    API_BASE + "/api/tuning/start",
+        tuningStop:     API_BASE + "/api/tuning/stop",
+        tuningState:    API_BASE + "/api/tuning/state",
+    };
+
+    // ── Preset Data ────────────────────────────────────────────
+    const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
+    const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
+
+    let PRESETS = [
+        { name: "E Standard", string_e2: 82.41, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
+        { name: "Drop D",     string_e2: 73.42, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
+    ];
+
+    // ── State ──────────────────────────────────────────────────
+    let selectedPresetIndex = 0;
+    let selectedStringIndex = 0;
+    let isTuning = false;
+    let logsLoaded = false;
+
+    // ── API Layer ──────────────────────────────────────────────
+    async function apiGet(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    async function apiPost(url, body) {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    /**
+     * Loads presets from sql database to the web portal.  Called upon launching
+     * 
+     **/
+    async function loadPresets() {  
+        try {
+            const presets = await apiGet(ENDPOINTS.presets);  //calls apiGet with /api/presets
+
+            if (!Array.isArray(presets) || presets.length === 0) { //no presets found
+                throw new Error("No presets found");
+            }
+
+            PRESETS = presets;  //plug presets into global variable
+
+            populatePresets();  //initializing function calls
+            renderStringGrid();
+            updateFreqDisplay();
+        }
+        catch (err) {                                   //Catch misc errors
+            console.error("Couldn't load presets: ", err);
+            setTuningState("error", "Failed to load presets");
+        }
+    }
+
+    // ── DOM References ─────────────────────────────────────────
+    const $presetSelect      = document.getElementById("presetSelect");
+    const $stringGrid        = document.getElementById("stringGrid");
+    const $targetFreq        = document.getElementById("targetFreqDisplay");
+    const $currentFreq       = document.getElementById("currentFreqDisplay");
+    const $tuningStatus      = document.getElementById("tuningStatus");
+    const $tuneBtn           = document.getElementById("tuneBtn");
+    const $stopBtn           = document.getElementById("stopBtn");
+    const $logTableContainer = document.getElementById("logTableContainer");
+    const $showMoreBtn       = document.getElementById("showMoreBtn");
+    const $refreshLogsBtn    = document.getElementById("refreshLogsBtn");
+    const $connectionStatus  = document.getElementById("connectionStatus");
+
+    // ── Tab Navigation ─────────────────────────────────────────
+    var tabButtons = document.querySelectorAll(".tab-btn");
+    var pages      = document.querySelectorAll(".page");
+
+    function switchTab(targetId) {
+        tabButtons.forEach(function (b) { b.classList.toggle("active", b.dataset.page === targetId); });
+        pages.forEach(function (p) { p.classList.toggle("visible", p.id === targetId); });
+
+        if (targetId === "logsPage" && !logsLoaded) {
+            logsLoaded = true;
+            refreshLogs();
+        }
+    }
+
+    tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () { switchTab(this.dataset.page); });
+    });
+
+    // ── Preset / String Grid ───────────────────────────────────
+
+    function populatePresets() {
+        $presetSelect.innerHTML = PRESETS.map(function (p, i) {
+            return '<option value="' + i + '">' + p.name + '</option>';
+        }).join("");
+    }
+
+    function renderStringGrid() {
+        var preset = PRESETS[selectedPresetIndex];
+        $stringGrid.innerHTML = STRING_KEYS.map(function (key, i) {
+            var active = i === selectedStringIndex ? " active" : "";
+            return '<div class="string-cell' + active + '" data-index="' + i + '">'
+                 + '<div class="note">' + STRING_LABELS[i] + '</div>'
+                 + '<div class="freq">' + preset[key].toFixed(1) + ' Hz</div>'
+                 + '</div>';
+        }).join("");
+
+        $stringGrid.querySelectorAll(".string-cell").forEach(function (cell) {
+            cell.addEventListener("click", function () {
+                selectedStringIndex = parseInt(this.dataset.index);
+                renderStringGrid();
+                updateFreqDisplay();
+            });
+        });
+    }
+
+    function updateFreqDisplay() {
+        var preset = PRESETS[selectedPresetIndex];
+        var key = STRING_KEYS[selectedStringIndex];
+        $targetFreq.textContent = preset[key].toFixed(2);
+        $currentFreq.textContent = "--";
+    }
+
+    // ── Tuning Actions ─────────────────────────────────────────
+
+    function setTuningState(state, message) {
+        $tuningStatus.className = "tuning-status " + state;
+        $tuningStatus.textContent = message;
+        isTuning = state === "active";
+        $tuneBtn.disabled = isTuning;
+        $stopBtn.disabled = !isTuning;
+    }
+
+    async function startTuning() {
+        var preset = PRESETS[selectedPresetIndex];
+        var key = STRING_KEYS[selectedStringIndex];
+        var targetHz = preset[key];
+        var label = STRING_LABELS[selectedStringIndex];
+
+        setTuningState("active", "Tuning " + label + " to " + targetHz.toFixed(1) + " Hz...");
+
+        try {
+            var state = await apiPost(ENDPOINTS.tuningStart, {
+                targetHz: targetHz,
+                stringIndex: selectedStringIndex,
+                presetName: preset.name,
+                stringLabel: label,
+            });
+
+            setTuningState("active", state.message || ("Tuning in progress — " + label + " @ " + targetHz.toFixed(1) + " Hz"));
+            logsLoaded = false;
+            startPollingState();
+        } catch (err) {
+            setTuningState("error", "Tune failed: " + err.message);
+        }
+    }
+
+    async function stopTuning() {
+        try {
+            var state = await apiPost(ENDPOINTS.tuningStop, {});
+            setTuningState("idle", state.message || "Tuning stopped by user.");
+            logsLoaded = false;
+        } catch (err) {
+            setTuningState("idle", "Tuning stopped by user.");
+        }
+        stopPollingState();
+    }
+
+    var statePoller = null;
+
+    function startPollingState() {
+        stopPollingState();
+        statePoller = setInterval(async function () {
+            try {
+                var state = await apiGet(ENDPOINTS.tuningState);
+                var uiState = state.status === "ACTIVE" ? "active" : state.status === "ERROR" ? "error" : "idle";
+                setTuningState(uiState, state.message || "");
+                if (state.targetHz) $targetFreq.textContent = state.targetHz.toFixed(2);
+                if (uiState !== "active") stopPollingState();
+            } catch (_) { /* keep polling */ }
+        }, 2000);
+    }
+
+    function stopPollingState() {
+        if (statePoller) { clearInterval(statePoller); statePoller = null; }
+    }
+
+    // ── Log History ────────────────────────────────────────────
+
+    async function refreshLogs() {
+        try {
+            var logs = await apiGet(ENDPOINTS.skeletonLogs);
+            renderLogTable(logs);
+            setConnectionStatus(true);
+        } catch (err) {
+            $logTableContainer.innerHTML = '<p style="color:#e94560; font-size:0.85rem;">Failed to load logs: ' + err.message + '</p>';
+            setConnectionStatus(false);
+        }
+    }
+
+    function renderLogTable(logs) {
+        $logTableContainer.classList.remove("expanded");
+        $showMoreBtn.style.display = "none";
+        $showMoreBtn.textContent = "Show more \u25BE";
+
+        if (!logs.length) {
+            $logTableContainer.innerHTML = '<p style="color:#666; font-size:0.85rem;">No logs yet.</p>';
+            return;
+        }
+
+        logs = logs.slice().reverse();
+
+        var html = '<table class="log-table"><thead><tr>'
+                 + '<th>ID</th><th>Device</th><th>Message</th><th>Synced</th><th>Time</th>'
+                 + '</tr></thead><tbody>';
+
+        logs.forEach(function (log) {
+            var syncClass = log.synced ? "synced" : "pending";
+            var syncText  = log.synced ? "Synced" : "Pending";
+            var time = log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : "\u2014";
+            html += '<tr>'
+                  + '<td>' + log.id + '</td>'
+                  + '<td>' + (log.deviceId || "") + '</td>'
+                  + '<td>' + (log.message || "") + '</td>'
+                  + '<td><span class="sync-badge ' + syncClass + '">' + syncText + '</span></td>'
+                  + '<td>' + time + '</td>'
+                  + '</tr>';
+        });
+
+        html += '</tbody></table>';
+        $logTableContainer.innerHTML = html;
+
+        if ($logTableContainer.scrollHeight > $logTableContainer.offsetHeight) {
+            $showMoreBtn.style.display = "block";
+        }
+    }
+
+    // ── Connection Check ───────────────────────────────────────
+
+    function setConnectionStatus(ok) {
+        var dot = $connectionStatus.querySelector(".status-dot");
+        dot.className = "status-dot " + (ok ? "ok" : "err");
+        $connectionStatus.lastChild.textContent = ok ? "Connected" : "Unreachable";
+    }
+
+    async function checkConnection() {
+        try {
+            await apiGet(ENDPOINTS.tuningState);
+            setConnectionStatus(true);
+        } catch (_) {
+            setConnectionStatus(false);
+        }
+    }
+
+    // ── Event Wiring ───────────────────────────────────────────
+
+    $presetSelect.addEventListener("change", function () {
+        selectedPresetIndex = parseInt(this.value);
+        renderStringGrid();
+        updateFreqDisplay();
+    });
+
+    $tuneBtn.addEventListener("click", startTuning);
+    $stopBtn.addEventListener("click", stopTuning);
+    $refreshLogsBtn.addEventListener("click", refreshLogs);
+    $showMoreBtn.addEventListener("click", function () {
+        var expanded = $logTableContainer.classList.toggle("expanded");
+        $showMoreBtn.textContent = expanded ? "Show less \u25B4" : "Show more \u25BE";
+    });
+
+    // ── Init ───────────────────────────────────────────────────
+    loadPresets();  //  Will call other set up
+    checkConnection();
+})();
+</script>
+
+</body>
+</html>
