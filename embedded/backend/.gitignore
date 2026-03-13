@@ -1,6 +1,10 @@
 # Gradle / build outputs (do not track)
 .gradle/
-build/
+build/classes
+build/tmp
+build/resources
+build/generated
+build/resolvedMainClassName
 bin/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
@@ -10,6 +14,8 @@ HELP.md
 
 ### STS ###
 .apt_generated
+# Application CDS archives
+*.jsa
 .classpath
 .factorypath
 .project
