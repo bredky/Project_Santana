@@ -103,7 +103,8 @@ public class TuningService {
                     String.class
             );
             currentState = TuningState.idle("Tuning stopped by user.");
-        } catch (RestClientException e) { //note: maybe add a retry mechanism? the user should also be notified that the stop tuning failed, since this is a critical function
+        } catch (RestClientException e) { 
+            //note: maybe add a retry mechanism? the user should also be notified that the stop tuning failed, since this is a critical function
             log.error("Failed to stop tuning(python core): {}", e.getMessage());
             currentState = TuningState.error(
                     "Python Core unreachable: " + e.getMessage()
