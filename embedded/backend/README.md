@@ -30,25 +30,17 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r core/requirements.txt
 ```
 
+Activating the venv makes `pip` and `uvicorn` use that environment. If you install packages globally instead, you can skip the activate step and run `uvicorn` from your normal shell.
+
 `core/requirements.txt` includes: `fastapi`, `uvicorn[standard]`, `numpy`, `scipy`, `sounddevice`, `pydantic`. On a Raspberry Pi with hardware you may also need `pip install -r note_control/requirements.txt` (includes `gpiozero`); on a laptop/Windows without hardware, skip it.
 
 ### 3. Run the Python Core
 
-The uvicorn command must be run from the **project root** (`Project_11/`), not from `embedded/`, so that the `embedded.core.api` module path resolves correctly:
+The uvicorn command can be run from  `embedded/` :
 
 ```bash
 cd Project_11
-source embedded/.venv/bin/activate   # Windows: embedded\.venv\Scripts\activate
 MOCK_HARDWARE=true uvicorn embedded.core.api:app --reload --port 8001
-```
-
-On **Windows PowerShell**:
-
-```powershell
-cd Project_11
-embedded\.venv\Scripts\activate
-$env:MOCK_HARDWARE="true"
-uvicorn embedded.core.api:app --reload --port 8001
 ```
 
 - **`MOCK_HARDWARE=true`** — Simulates tuning without real audio/motor hardware. Use this on any dev machine that isn't the Raspberry Pi. Omit this when running on the Pi with a real microphone and servo.
@@ -66,13 +58,6 @@ Find the index of your microphone in the output, then pass it when starting the 
 
 ```bash
 AUDIO_DEVICE_INDEX=3 uvicorn embedded.core.api:app --reload --port 8001
-```
-
-On **Windows PowerShell**:
-
-```powershell
-$env:AUDIO_DEVICE_INDEX="3"
-uvicorn embedded.core.api:app --reload --port 8001
 ```
 
 Once uvicorn shows `Uvicorn running on http://127.0.0.1:8001`, you can start the Java backend.
