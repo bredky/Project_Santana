@@ -18,4 +18,8 @@ public class LocalBackendApplication {
 		return new RestTemplate();
 	}
 
+	@Bean
+	public RestTemplate restTemplate() {
+		return new RestTemplate();
+	}
 }
