@@ -136,6 +136,7 @@
     // ── Configuration ──────────────────────────────────────────
     const API_BASE = "";
 
+    //Backend contact points for http requests
     const ENDPOINTS = {
         skeletonLogs:   API_BASE + "/api/skeleton/logs",
         tuningStart:    API_BASE + "/api/tuning/start",
@@ -164,6 +165,32 @@
     // ── API Layer ──────────────────────────────────────────────
     
     /**
+     * Makes an http request to the backend using the provided endpoitn
+     * to recieve data
+     * @Param url endpoint to get data from
+     */
+    async function apiGet(url) {
+        const res = await fetch(url);  
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    /**
+     * sends data with an http request
+     * @Param url endpoint to send data to
+     * @Param body message to send
+     */
+    async function apiPost(url, body) {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    /**
      * Grabs presets from the database using apiGet.  Loads them into global variable
      * and updates screen
      */
@@ -177,28 +204,6 @@
             console.error(err);
             setTuningState("error", "Failed to load presets");
         }
-    }
-    
-    /**
-     * Makes an http request to backend using the provided endpoint
-     */
-    async function apiGet(url) {
-        const res = await fetch(url);  
-        if (!res.ok) throw new Error(res.status + " " + res.statusText);
-        return res.json();
-    }
-
-    /**
-     * 
-     */
-    async function apiPost(url, body) {
-        const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-        });
-        if (!res.ok) throw new Error(res.status + " " + res.statusText);
-        return res.json();
     }
 
     // ── DOM References ─────────────────────────────────────────
@@ -234,6 +239,9 @@
 
     // ── Preset / String Grid ───────────────────────────────────
 
+    /**
+     * Adds presets to the web display from the global variable
+     */
     function populatePresets() {
         $presetSelect.innerHTML = PRESETS.map(function (p, i) {
             return '<option value="' + i + '">' + p.name + '</option>';
