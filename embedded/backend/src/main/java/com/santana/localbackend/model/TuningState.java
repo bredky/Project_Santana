@@ -29,6 +29,8 @@ public class TuningState {
     private String stringLabel;
     private String presetName;
     private String message;
+    private Double currentHz;
+    private Double confidence;
 
     /** Default constructor — creates an empty state (used by Jackson deserialization). */
     public TuningState() {}
@@ -78,4 +80,8 @@ public class TuningState {
     public void setPresetName(String presetName) { this.presetName = presetName; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+    public Double getCurrentHz() { return currentHz; }
+    public void setCurrentHz(Double currentHz) { this.currentHz = currentHz; }
+    public Double getConfidence() { return confidence; }
+    public void setConfidence(Double confidence) { this.confidence = confidence; }
 }

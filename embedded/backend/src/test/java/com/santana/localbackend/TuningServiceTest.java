@@ -2,32 +2,58 @@ package com.santana.localbackend;
 
 import com.santana.localbackend.model.TuningState;
 import com.santana.localbackend.model.TuningState.Status;
+import com.santana.localbackend.service.CoreTuneRequest;
+import com.santana.localbackend.service.CoreTuningStatus;
 import com.santana.localbackend.service.TuningService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 class TuningServiceTest {
 
+    private RestTemplate restTemplate;
     private TuningService service;
 
     @BeforeEach
     void setUp() {
-        service = new TuningService();
+        restTemplate = mock(RestTemplate.class);
+        service = new TuningService(restTemplate, "http://localhost:8001");
     }
 
     @Test
     void initialState_isIdle() {
+        when(restTemplate.getForObject(
+                "http://localhost:8001/status",
+                CoreTuningStatus.class
+        )).thenReturn(new CoreTuningStatus("idle", null, null, null, null));
+
         TuningState state = service.getState();
         assertEquals(Status.IDLE, state.getStatus());
         assertEquals("No tuning session started.", state.getMessage());
     }
 
     @Test
-    void start_setsActiveStatus() {
+    void start_postsToPythonCoreAndSetsActiveStatus() {
+        when(restTemplate.postForEntity(
+                eq("http://localhost:8001/tune"),
+                eq(new CoreTuneRequest(110.0, 1)),
+                eq(Void.class)
+        )).thenReturn(ResponseEntity.ok().build());
+
         TuningState result = service.start(110.0, 1, "A", "E Standard");
+
         assertEquals(Status.ACTIVE, result.getStatus());
+        verify(restTemplate).postForEntity(
+                "http://localhost:8001/tune",
+                new CoreTuneRequest(110.0, 1),
+                Void.class
+        );
     }
 
     @Test
@@ -52,10 +78,20 @@ class TuningServiceTest {
 
     @Test
     void start_updatesGetState() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+        when(restTemplate.getForObject(
+                "http://localhost:8001/status",
+                CoreTuningStatus.class
+        )).thenReturn(new CoreTuningStatus("tuning", 109.7, 110.0, 0.96, 1));
+
         service.start(110.0, 1, "A", "E Standard");
         TuningState current = service.getState();
+
         assertEquals(Status.ACTIVE, current.getStatus());
         assertEquals(110.0, current.getTargetHz(), 0.001);
+        assertEquals(109.7, current.getCurrentHz(), 0.001);
+        assertEquals(0.96, current.getConfidence(), 0.001);
     }
 
     @Test
@@ -67,13 +103,21 @@ class TuningServiceTest {
 
     @Test
     void stop_returnsIdleStatus() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+
         service.start(110.0, 1, "A", "E Standard");
         TuningState result = service.stop();
+
         assertEquals(Status.IDLE, result.getStatus());
+        verify(restTemplate).postForEntity("http://localhost:8001/stop", null, Void.class);
     }
 
     @Test
     void stop_setsStoppedMessage() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+
         service.start(110.0, 1, "A", "E Standard");
         TuningState result = service.stop();
         assertEquals("Tuning stopped by user.", result.getMessage());
@@ -81,6 +125,13 @@ class TuningServiceTest {
 
     @Test
     void stop_updatesGetState() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+        when(restTemplate.getForObject(
+                "http://localhost:8001/status",
+                CoreTuningStatus.class
+        )).thenReturn(new CoreTuningStatus("idle", null, null, null, null));
+
         service.start(110.0, 1, "A", "E Standard");
         service.stop();
         TuningState current = service.getState();
@@ -89,6 +140,9 @@ class TuningServiceTest {
 
     @Test
     void stop_whenAlreadyIdle_remainsIdle() {
+        when(restTemplate.postForEntity("http://localhost:8001/stop", null, Void.class))
+                .thenReturn(ResponseEntity.ok().build());
+
         TuningState result = service.stop();
         assertEquals(Status.IDLE, result.getStatus());
         assertEquals("Tuning stopped by user.", result.getMessage());
@@ -96,6 +150,19 @@ class TuningServiceTest {
 
     @Test
     void multipleStartStop_cyclesCorrectly() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+        when(restTemplate.getForObject(
+                "http://localhost:8001/status",
+                CoreTuningStatus.class
+        )).thenReturn(
+                new CoreTuningStatus("tuning", 109.8, 110.0, 0.95, 1),
+                new CoreTuningStatus("idle", null, null, null, null),
+                new CoreTuningStatus("tuning", 82.3, 82.41, 0.94, 0),
+                new CoreTuningStatus("tuning", 82.4, 82.41, 0.96, 0),
+                new CoreTuningStatus("idle", null, null, null, null)
+        );
+
         service.start(110.0, 1, "A", "E Standard");
         assertEquals(Status.ACTIVE, service.getState().getStatus());
 
@@ -112,6 +179,13 @@ class TuningServiceTest {
 
     @Test
     void consecutiveStarts_overwriteState() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+        when(restTemplate.getForObject(
+                "http://localhost:8001/status",
+                CoreTuningStatus.class
+        )).thenReturn(new CoreTuningStatus("tuning", 82.3, 82.41, 0.95, 0));
+
         service.start(110.0, 1, "A", "E Standard");
         service.start(82.41, 0, "E2", "Drop D");
 
@@ -119,5 +193,36 @@ class TuningServiceTest {
         assertEquals(82.41, current.getTargetHz(), 0.001);
         assertEquals("E2", current.getStringLabel());
         assertEquals("Drop D", current.getPresetName());
+    }
+
+    @Test
+    void start_returnsErrorWhenPythonCoreIsUnavailable() {
+        when(restTemplate.postForEntity(
+                eq("http://localhost:8001/tune"),
+                eq(new CoreTuneRequest(110.0, 1)),
+                eq(Void.class)
+        )).thenThrow(new RestClientException("Connection refused"));
+
+        TuningState result = service.start(110.0, 1, "A", "E Standard");
+
+        assertEquals(Status.ERROR, result.getStatus());
+        assertTrue(result.getMessage().contains("Failed to start tuning"));
+    }
+
+    @Test
+    void getState_mapsDoneToIdle() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+        when(restTemplate.getForObject(
+                "http://localhost:8001/status",
+                CoreTuningStatus.class
+        )).thenReturn(new CoreTuningStatus("done", 110.02, 110.0, 0.99, 1));
+
+        service.start(110.0, 1, "A", "E Standard");
+        TuningState current = service.getState();
+
+        assertEquals(Status.IDLE, current.getStatus());
+        assertEquals("Tuning complete for A (E Standard)", current.getMessage());
+        assertEquals(110.02, current.getCurrentHz(), 0.001);
     }
 }

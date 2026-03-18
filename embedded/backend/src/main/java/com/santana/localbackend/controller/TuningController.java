@@ -69,12 +69,15 @@ public class TuningController {
                 request.stringLabel(), request.presetName()
         );
 
-        logService.createLog("pi-001",
-                "Tuning Started: " + request.presetName()
-                + " / String " + request.stringLabel()
-                + " / " + String.format("%.1f", request.targetHz()) + " Hz");
+        if (state.getStatus() == TuningState.Status.ACTIVE) {
+            logService.createLog("pi-001",
+                    "Tuning Started: " + request.presetName()
+                    + " / String " + request.stringLabel()
+                    + " / " + String.format("%.1f", request.targetHz()) + " Hz");
+            return ResponseEntity.ok(state);
+        }
 
-        return ResponseEntity.ok(state);
+        return ResponseEntity.status(502).body(state);
     }
 
     /**
@@ -89,6 +92,11 @@ public class TuningController {
     @PostMapping("/stop")
     public ResponseEntity<TuningState> stop() {
         TuningState state = tuningService.stop();
+
+        if (state.getStatus() == TuningState.Status.ERROR) {
+            logService.createLog("pi-001", "Tuning Stop Failed: " + state.getMessage());
+            return ResponseEntity.status(502).body(state);
+        }
 
         logService.createLog("pi-001", "Tuning Stopped by user");
 

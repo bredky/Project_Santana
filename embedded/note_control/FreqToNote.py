@@ -67,3 +67,7 @@ class FreqToNote:
         else: 
             # note is properly tune
             return self.tuning_set_notes[string_index], "in_tune"
+
+    # Backward-compatible wrapper for older call sites that still use camelCase.
+    def noteTuned(self, freq: float, string_index: int, confidence: float):
+        return self.note_tuned(freq, string_index, confidence)
