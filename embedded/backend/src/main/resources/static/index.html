@@ -149,6 +149,7 @@
     const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
     const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
 
+    //Global variable to hold presets.  default presets that appear if nothing loads
     let PRESETS = [
         { name: "E Standard", string_e2: 82.41, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
         { name: "Drop D",     string_e2: 73.42, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
@@ -161,6 +162,11 @@
     let logsLoaded = false;
 
     // ── API Layer ──────────────────────────────────────────────
+    
+    /**
+     * Grabs presets from the database using apiGet.  Loads them into global variable
+     * and updates screen
+     */
     async function loadPresets() {
         try {
             const presets = await apiGet(ENDPOINTS.presets);
@@ -173,12 +179,18 @@
         }
     }
     
+    /**
+     * Makes an http request to backend using the provided endpoint
+     */
     async function apiGet(url) {
-        const res = await fetch(url);
+        const res = await fetch(url);  
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
     }
 
+    /**
+     * 
+     */
     async function apiPost(url, body) {
         const res = await fetch(url, {
             method: "POST",

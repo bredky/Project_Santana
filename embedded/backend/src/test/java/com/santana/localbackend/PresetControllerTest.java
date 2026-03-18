@@ -1,11 +1,12 @@
-package com.santana.demolocal;
+package com.santana.localbackend;
 
 import java.util.List;
 import java.util.Optional;
 
-import com.santana.remote.model.Preset;
-import com.santana.demolocal.service.PresetService;
+import com.santana.localbackend.model.Preset;
+import com.santana.localbackend.service.PresetService;
 
+import com.santana.localbackend.service.SkeletonLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,25 @@ class PresetControllerTest {
     }
 
     /**
+     * Test response with a list of multiple entries
+     * @throws Exception
+     */
+    @Test
+    void getAll_returnsMultiplePresets() throws Exception {
+        Preset p1 = new Preset();
+        p1.setName("E Standard");
+
+        Preset p2 = new Preset();
+        p2.setName("Drop D");
+
+        when(service.getAllPresets()).thenReturn(List.of(p1, p2));
+
+        mockMvc.perform(get("/api/presets"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    /**
      * Creates a preset and tests if get by id
      * @throws Exception
      */
@@ -66,11 +86,42 @@ class PresetControllerTest {
         preset.setName("Drop D");
         preset.setStringE2(73.42);
 
-        when(service.getPresetById(1L)).thenReturn(Optional.of(preset));
+        when(service.getPresetById(1L)).thenReturn(preset);
 
         mockMvc.perform(get("/api/presets/1"))  // gets preset id 1
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Drop D"))
                 .andExpect(jsonPath("$.stringE2").value(73.42));
     }
+
+    /**
+     * Tests behavior when getID does not have an ID to get
+     * @throws Exception
+     */
+    @Test
+    void getById_notFound_returns500() throws Exception {
+        when(service.getPresetById(99L))
+                .thenThrow(new RuntimeException("Preset not found"));
+
+        mockMvc.perform(get("/api/presets/99"))
+                .andExpect(status().isInternalServerError());
+    }
+
+    /**
+     * Confirms that getbyName identifies and returns using the name
+     */
+    @Test
+    void getByName_returnsPreset() throws Exception {
+        Preset preset = new Preset();
+        preset.setName("E Standard");
+        preset.setString5(82.41);
+
+        when(service.getPresetByName("E Standard")).thenReturn(preset);
+
+        mockMvc.perform(get("/api/presets/name/E Standard"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stringE2").value(82.41));
+    }
+
+    
 }

@@ -7,9 +7,9 @@ import java.util.Optional;
 
 public interface PresetRepository extends JpaRepository<Preset, Long> {
 
-    //findAll executes SELECT * FROM Presets
+    //findAll executes SELECT * FROM Presets        Called Automatically
 
-    //findById 
+    //findById    already defined                   Called when using getbyID
 
     Optional<Preset> findByName(String name);
 }

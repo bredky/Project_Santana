@@ -136,17 +136,20 @@
     // ── Configuration ──────────────────────────────────────────
     const API_BASE = "";
 
+    //backend Contact points for http requests
     const ENDPOINTS = {
         skeletonLogs:   API_BASE + "/api/skeleton/logs",
         tuningStart:    API_BASE + "/api/tuning/start",
         tuningStop:     API_BASE + "/api/tuning/stop",
         tuningState:    API_BASE + "/api/tuning/state",
+        presets:        API_BASE + "/api/presets"
     };
 
     // ── Preset Data ────────────────────────────────────────────
     const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
     const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
 
+    //Global variable to hold tuning prest objects
     let PRESETS = [
         { name: "E Standard", string_e2: 82.41, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
         { name: "Drop D",     string_e2: 73.42, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
@@ -159,12 +162,23 @@
     let logsLoaded = false;
 
     // ── API Layer ──────────────────────────────────────────────
+   
+    /**
+     * Makes an http request to the backend using the provided endpoitn
+     * to recieve data
+     * @Param url endpoint to get data from
+     */
     async function apiGet(url) {
         const res = await fetch(url);
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
     }
 
+    /**
+     * sends data with an http request
+     * @Param url endpoint to send data to
+     * @Param body message to send
+     */
     async function apiPost(url, body) {
         const res = await fetch(url, {
             method: "POST",
@@ -177,12 +191,11 @@
 
     /**
      * Loads presets from sql database to the web portal.  Called upon launching
-     * 
      **/
     async function loadPresets() {  
         try {
             const presets = await apiGet(ENDPOINTS.presets);  //calls apiGet with /api/presets
-
+            
             if (!Array.isArray(presets) || presets.length === 0) { //no presets found
                 throw new Error("No presets found");
             }
@@ -216,6 +229,10 @@
     var tabButtons = document.querySelectorAll(".tab-btn");
     var pages      = document.querySelectorAll(".page");
 
+    /**
+     * switches website tab between tuner, log, create preset
+     * @Param targetId tab to go to 
+     */
     function switchTab(targetId) {
         tabButtons.forEach(function (b) { b.classList.toggle("active", b.dataset.page === targetId); });
         pages.forEach(function (p) { p.classList.toggle("visible", p.id === targetId); });
@@ -232,6 +249,9 @@
 
     // ── Preset / String Grid ───────────────────────────────────
 
+    /**
+     * Adds presets to the web display from the global variable
+     */
     function populatePresets() {
         $presetSelect.innerHTML = PRESETS.map(function (p, i) {
             return '<option value="' + i + '">' + p.name + '</option>';
