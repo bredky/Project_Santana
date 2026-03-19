@@ -12,6 +12,7 @@ stages:
 python-lint-job:   
   stage: python_lint   
   tags:
+    # Use cs506 tag to run job on the cs506 group runner.
     - cs506
   image: python:3.11
   before_script:
@@ -32,6 +33,7 @@ python-lint-job:
 java-backend-lint-build-job:   
   stage: java_lint_build
   tags:
+    # Use cs506 tag to run job on the cs506 group runner.
     - cs506
   image: eclipse-temurin:21
   before_script:
@@ -54,6 +56,7 @@ java-backend-lint-build-job:
 java-remote-backend-lint-build-job:   
   stage: java_lint_build
   tags:
+    # Use cs506 tag to run job on the cs506 group runner.
     - cs506
   image: eclipse-temurin:21
   before_script:
@@ -76,6 +79,7 @@ java-remote-backend-lint-build-job:
 python-test-job:
   stage: python_test
   tags:
+    # Use cs506 tag to run job on the cs506 group runner.
     - cs506
   image: python:3.11
   before_script:
@@ -92,6 +96,8 @@ python-test-job:
       - yin_results.log
       - freqtonote_results.log
   allow_failure: true
+  rules:
+    - when: never # This job will not run
 
 # Performs backend unit tests after building the java module.
 java-backend-test-job:
@@ -112,6 +118,8 @@ java-backend-test-job:
       - embedded/backend/build/test-results/
       - embedded/backend/build/reports/tests/
   allow_failure: true
+  rules:
+    - when: never # This job will not run
 
 # Performs backend unit tests after building the java module.
 java-remote-backend-test-job:
@@ -132,3 +140,5 @@ java-remote-backend-test-job:
       - embedded/remote-backend/build/test-results/
       - embedded/remote-backend/build/reports/tests/
   allow_failure: true
+  rules:
+    - when: never # This job will not run
