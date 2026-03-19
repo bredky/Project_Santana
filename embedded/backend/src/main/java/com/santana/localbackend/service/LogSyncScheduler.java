@@ -25,9 +25,9 @@ public class LogSyncScheduler {
     @Value("${remote.base-url}")
     private String remoteBaseUrl;
 
-    public LogSyncScheduler(SkeletonLogRepository repo) {
+    public LogSyncScheduler(SkeletonLogRepository repo, RestTemplate restTemplate) {
         this.repo = repo;
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = restTemplate;
     }
 
     @Scheduled(fixedRate = 30_000)
