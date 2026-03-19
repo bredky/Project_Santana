@@ -40,15 +40,16 @@ public class TuningService {
     /**
      * Begin tuning a specific guitar string.
      *
-     * <p>Transitions the state to {@link TuningState.Status#ACTIVE} and records
-     * which string, preset, and target frequency are in play. The returned
-     * state is also what the dashboard receives via the controller.</p>
+     * <p>Transitions the local state to {@link Status#ACTIVE}, then POSTs
+     * {@code target_hz} and {@code string_index} to the Python Core's
+     * {@code /tune} endpoint. If the core is unreachable the state moves
+     * to {@link Status#ERROR}.</p>
      *
      * @param targetHz    target frequency in Hz
      * @param stringIndex zero-based string index (0–5)
      * @param stringLabel human-readable string name (e.g. "A2")
      * @param presetName  name of the active tuning preset
-     * @return the updated {@link TuningState} with status ACTIVE
+     * @return the updated {@link TuningState}
      */
     public synchronized TuningState start(double targetHz, int stringIndex,
                                           String stringLabel, String presetName) {
@@ -85,9 +86,11 @@ public class TuningService {
     /**
      * Stop the active tuning session and return to IDLE.
      *
-     * <p>Safe to call even when already idle — the state simply stays IDLE.</p>
+     * <p>POSTs to the Python Core's {@code /stop} endpoint, then transitions
+     * to IDLE. Safe to call even when already idle. If the core is unreachable
+     * the state moves to {@link Status#ERROR}.</p>
      *
-     * @return the updated {@link TuningState} with status IDLE
+     * @return the updated {@link TuningState}
      */
     public synchronized TuningState stop() {
         try {
@@ -108,9 +111,12 @@ public class TuningService {
     }
 
     /**
-     * Return the current tuning state without side effects.
+     * Return the current tuning state, merging live data from the Python Core.
      *
-     * <p>Called by the frontend on a 2-second poll interval.</p>
+     * <p>GETs the Python Core's {@code /status} endpoint and folds
+     * {@code current_hz} and {@code confidence} into the local state. If the
+     * core is unreachable the state transitions to {@link Status#ERROR}.
+     * Called by the frontend on a 2-second poll interval.</p>
      *
      * @return the live {@link TuningState}
      */

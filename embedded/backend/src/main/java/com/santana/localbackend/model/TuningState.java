@@ -8,7 +8,9 @@ package com.santana.localbackend.model;
  * display error banner on ERROR, etc.).</p>
  *
  * <p>Fields such as {@code targetHz}, {@code stringIndex}, and {@code presetName}
- * are only meaningful when status is {@link Status#ACTIVE}.</p>
+ * are only meaningful when status is {@link Status#ACTIVE}. The {@code currentHz}
+ * and {@code confidence} fields are populated from the Python Core's
+ * {@code /status} response once the tuning loop is running.</p>
  */
 public class TuningState {
 
@@ -64,6 +66,19 @@ public class TuningState {
     public static TuningState idle(String message) {
         TuningState s = new TuningState();
         s.status = Status.IDLE;
+        s.message = message;
+        return s;
+    }
+
+    /**
+     * Factory method for creating an ERROR state with a descriptive message.
+     *
+     * @param message description of the error (e.g. "Python Core unreachable")
+     * @return a new {@link TuningState} with status {@link Status#ERROR}
+     */
+    public static TuningState error(String message) {
+        TuningState s = new TuningState();
+        s.status = Status.ERROR;
         s.message = message;
         return s;
     }

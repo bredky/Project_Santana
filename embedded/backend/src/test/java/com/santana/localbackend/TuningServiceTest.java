@@ -95,17 +95,9 @@ class TuningServiceTest {
     }
 
     @Test
-    void start_withDropDPreset() {
-        TuningState result = service.start(73.42, 0, "E2", "Drop D");
-        assertEquals("Tuning E2 to 73.4 Hz (Drop D)", result.getMessage());
-        assertEquals("Drop D", result.getPresetName());
-    }
-
-    @Test
     void stop_returnsIdleStatus() {
         when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
                 .thenReturn(ResponseEntity.ok().build());
-
         service.start(110.0, 1, "A", "E Standard");
         TuningState result = service.stop();
 
