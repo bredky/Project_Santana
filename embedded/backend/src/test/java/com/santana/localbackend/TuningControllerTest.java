@@ -151,4 +151,29 @@ class TuningControllerTest {
 
         verifyNoInteractions(logService);
     }
+
+    @Test
+    void start_returns502WhenCoreStartFails() throws Exception {
+        TuningState error = new TuningState(
+                Status.ERROR, 110.0, 1, "A", "E Standard",
+                "Failed to start tuning: Connection refused"
+        );
+        when(tuningService.start(eq(110.0), eq(1), eq("A"), eq("E Standard")))
+                .thenReturn(error);
+
+        mockMvc.perform(post("/api/tuning/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "targetHz": 110.0,
+                                  "stringIndex": 1,
+                                  "presetName": "E Standard",
+                                  "stringLabel": "A"
+                                }
+                                """))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.status").value("ERROR"));
+
+        verifyNoInteractions(logService);
+    }
 }
