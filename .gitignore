@@ -13,6 +13,7 @@
 # Gradle
 .gradle/
 /build/
+build/
 gradle-app.setting
 .gradletasknamecache
 shims/
@@ -23,6 +24,7 @@ gradle-daemon.log
 # Python
 __pycache__/
 venv/
+.venv/
 
 # IDEs
 .idea/
@@ -32,3 +34,6 @@ venv/
 .project
 .settings/
 .cursor/
+
+# Gemini
+GEMINI.md

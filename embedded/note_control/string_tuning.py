@@ -13,18 +13,25 @@ except Exception:
     sd = None
 
 try:
-    from pwm_motor import PWMMotor
+    from .pwm_motor import PWMMotor
 except Exception:
-    PWMMotor = None
+    try:
+        from pwm_motor import PWMMotor
+    except Exception:
+        PWMMotor = None
 
-from yin_pitch import yin_pitch
-from FreqToNote import FreqToNote
+try:
+    from .yin_pitch import yin_pitch
+    from .FreqToNote import FreqToNote
+except ImportError:
+    from yin_pitch import yin_pitch
+    from FreqToNote import FreqToNote
 
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096
 HOP_SIZE = 1024
 IN_TUNE_DETECT = 10
-SLEEP_MULTIPLIER = 5.0
+SLEEP_MULTIPLIER = 1
 LOWER_HZ_BOUND = 60
 UPPER_HZ_BOUND = 400
 
@@ -176,7 +183,7 @@ class TuningSession:
                         if self.motor is not None:
                             desired = self.target_hz or self.tuning_freqs[string_index]
                             self.motor.control_step(desired, freq)
-                        note, result = self.tuner.noteTuned(freq, string_index, conf)
+                        note, result = self.tuner.note_tuned(freq, string_index, conf)
                         with self._lock:
                             self.current_hz = freq
                             self.confidence = conf
@@ -199,7 +206,7 @@ class TuningSession:
             simulated_freq += (self.target_hz - simulated_freq) * 0.25
             simulated_freq += np.random.normal(0, 0.3)
             conf = 0.95
-            _, result = self.tuner.noteTuned(simulated_freq, string_index, conf)
+            _, result = self.tuner.note_tuned(simulated_freq, string_index, conf)
             with self._lock:
                 self.current_hz = simulated_freq
                 self.confidence = conf
