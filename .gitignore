@@ -32,3 +32,6 @@ venv/
 .project
 .settings/
 .cursor/
+
+# Other
+GEMINI.md
