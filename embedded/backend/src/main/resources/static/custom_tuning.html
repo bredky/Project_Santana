@@ -53,7 +53,7 @@
         /**
          * generate note options
          */
-        function generateVariants(note, stopsDown = 4) {
+        function generateVariants(note, stepsDown = 4) {
             const match = note.match(/^([A-G]#?)(\d)$/);
             if (!match) return [note];
 
@@ -93,7 +93,7 @@
             const variants = generateVariants(note, 4);
 
             variants.forEach(n => {
-                const option = document.createElement(option);
+                const option = document.createElement("option");
 
                 const freq = noteToFrequency(n);
 
@@ -117,7 +117,7 @@
             for (let i = 6; i >= 1; i--) {
                 const select = document.getElementById("string" + i);
 
-                const selectOption = select.options[select.selectedIndex];
+                const selectedOption = select.options[select.selectedIndex];
 
                 tuning.push({
                     note: selectedOption.textContent,
