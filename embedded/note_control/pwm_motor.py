@@ -1,5 +1,9 @@
-from gpiozero import Servo
 import time
+
+try:
+    from gpiozero import Servo
+except ImportError:
+    Servo = None
 
 try:
     from .pid import Pid
@@ -14,10 +18,10 @@ class PWMMotor:
         self.GPIOPin = GPIOPin
 
         # Create gpiozero servo object to control motor. Do not initialize if no pin set.
-        if self.GPIOPin != None:
+        if self.GPIOPin is not None and Servo is not None:
             self.servo = Servo(GPIOPin)
         else:
-            print("No pin set for servo. Will run controller without commanding PWM.")
+            self.servo = None
 
     
     def control_step(self, desired_pitch_hz : float, measured_pitch_hz : float):
@@ -34,5 +38,5 @@ class PWMMotor:
             control_signal = -1.0
         
         # Control the motor with control signal.
-        if self.GPIOPin != None:
+        if self.servo is not None:
             self.servo.value = control_signal
