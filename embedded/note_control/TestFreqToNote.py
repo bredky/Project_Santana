@@ -4,9 +4,11 @@ from embedded.note_control.FreqToNote import FreqToNote
 
 class TestFreqToNote(unittest.TestCase):
 
-    ################################################
-    # edge cases, ensuring valid signal/confidence #
-    ################################################
+    ###########################################################################
+    # edge cases, ensuring valid signal/confidence. Edge tests include: 
+    #   - low confidence, expects low confidence output
+    #   - frequency out of bounds, expects a input out of bounds message
+    ###########################################################################
 
     def test_low_confidence(self):
         tuning_set_notes = ["E4", "B3", "G3", "D3", "A2", "E2"]
@@ -40,9 +42,11 @@ class TestFreqToNote(unittest.TestCase):
         result = tuner.note_tuned(500, 5, confidence) 
         self.assertEqual(result, ("input freq out of bounds", None))
     
-    ################
-    # tuning tests #
-    ################
+    ###########################################################################
+    # Tuning tests. Compare an expected note value against a sharp, flat, or
+    # in tune frequency. Test class simulates yin pitch class. Different notes
+    # input are tested, as well as determining sharp/flat/in-tune. 
+    ###########################################################################
 
     def test_in_tune_E2(self):
         tuning_set_notes = ["E4", "B3", "G3", "D3", "A2", "E2"]

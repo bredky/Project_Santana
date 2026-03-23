@@ -17,8 +17,11 @@ class FreqToNote:
     # into this script. String index to tune will be imported with tuning set so
     # that the tuner doesn't have to 'guess' which string is being tuned. 
 
-    # since hz is logarithmic, the unit of cents will be used to compare frequencies
-    # +-5 cents within reference is considered 'in tune'
+    # Frequency increases logarithmicly when measured on a linear frequency scale.
+    # Ie, .5 hz difference might be unrecognizable on a higher frequency like 
+    # E4(329.63 hz, ~2.6 cents) vs .5 hz difference could be a different note on 
+    # lower frequency like E2(82.4 hz, ~10.5 cents). 
+
     TOLERANCE_CENTS = 5
 
     def __init__(self, tuning_set_notes: List[str], tuning_set_freq_ref: List[float]):
@@ -28,6 +31,7 @@ class FreqToNote:
         self.tuning_set_notes = tuning_set_notes
         self.tuning_set_freq_ref = tuning_set_freq_ref
         
+        # cents calculation: f2 = f1 * 2^(c/1200) where c = TOLERANCE_CENTS
         # find upper/lower tuning bounds
         cents_multiplier = 2 ** (self.TOLERANCE_CENTS / 1200)
 
@@ -67,3 +71,7 @@ class FreqToNote:
         else: 
             # note is properly tune
             return self.tuning_set_notes[string_index], "in_tune"
+
+    # Backward-compatible wrapper for older call sites that still use camelCase.
+    def noteTuned(self, freq: float, string_index: int, confidence: float):
+        return self.note_tuned(freq, string_index, confidence)
