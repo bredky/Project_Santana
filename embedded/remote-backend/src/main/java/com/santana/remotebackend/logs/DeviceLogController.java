@@ -2,7 +2,7 @@ package com.santana.remotebackend.logs;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+//rest api entry point for device logs 
 @RestController
 @RequestMapping("/api/logs")
 public class DeviceLogController {
@@ -12,7 +12,7 @@ public class DeviceLogController {
     public DeviceLogController(DeviceLogRepository repo) {
         this.repo = repo;
     }
-
+    //endpoint
     @PostMapping("/sync")
     public ResponseEntity<DeviceLog> sync(@RequestBody DeviceLogSyncRequest req) {
 
