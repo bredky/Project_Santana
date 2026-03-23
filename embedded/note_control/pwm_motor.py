@@ -1,6 +1,10 @@
 from gpiozero import Servo
-from pid import Pid
 import time
+
+try:
+    from .pid import Pid
+except ImportError:
+    from pid import Pid
 
 # Controls a PWN servo motor with a PID.
 class PWMMotor:

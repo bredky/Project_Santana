@@ -2,8 +2,8 @@ import sounddevice as sd
 import numpy as np
 import time as ty
 
-from yin_pitch import yin_pitch
-from FreqToNote import FreqToNote
+from embedded.note_control.yin_pitch import yin_pitch
+from embedded.note_control.FreqToNote import FreqToNote
 
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096
@@ -70,7 +70,7 @@ with sd.InputStream(
             # estimate fundamental between 70–400 Hz, typical speech range
             freq, conf = yin_pitch(frame, SAMPLE_RATE, 70, 400)
             if freq is not None and conf is not None:
-                note, result = tuner.noteTuned(freq, strIndex, conf)
+                note, result = tuner.note_tuned(freq, strIndex, conf)
                 if note is not None and result is not None:
                     if result == "in_tune":
                         inTunes += 1

@@ -16,20 +16,13 @@ Customer 2: A casual guitar player who needs a quick and efficient way to tune t
 
 Customer 3: Performer who needs a fast way to change tunings on stage
 
-
 ### Specification
-
-
 
 #### Technology Stack
 
-
 #### Database
 
-
-
 #### Class Diagram
-
 
 #### Flowchart
 
@@ -132,61 +125,104 @@ graph TD
     Servo -- "Physically Turns Peg" --> Guitar
 ```
 
+
+
 ### Repo Structure
+
 ```bash
-
 Project_11/
-├── .gitignore               # Git ignore (target/, __pycache__, venv/, etc.)
-├── .gitlab-ci.yml           # CI/CD Pipelines
-├── README.md                # Project Specification
-├── docker-compose.prod.yml  # REMOTE VM Orchestration (Spring Boot + MySQL)
+├── .gitignore
+├── README.md                        # Project specification (this file)
+├── ROLES.md
+├── SKELETON.md
+├── STYLE.md
 │
-├── backend/                 # REMOTE TIER: Cloud API (The Archive)
-│   ├── Dockerfile
-│   ├── pom.xml              # Maven Dependencies (Spring Web, Data JPA, MySQL)
-│   └── src/
-│       └── main/java/com/santana/remote/
-│           ├── controller/  # REST Endpoints (e.g., /api/logs/sync)
-│           ├── model/       # JPA Entities (Preset, DeviceLog)
-│           └── repository/  # Database access interfaces
+├── database/                        # Shared database definitions
+│   ├── init.sql                     # Local MySQL schema
+│   └── init.remote.sql              # Remote MySQL schema
 │
-├── embedded/                # EDGE TIER: Raspberry Pi 5 Code
-│   │
-│   ├── docker-compose.yml   # LOCAL Pi Orchestration (MySQL Container Only)
-│   │
-│   ├── manager/             # APPLICATION B: Local UI & Sync (Java Spring Boot)
-│   │   ├── pom.xml          # Maven Dependencies (Thymeleaf, Spring Web, Data JPA)
-│   │   └── src/
-│   │       └── main/
-│   │           ├── resources/
-│   │           │   ├── application.properties # Local DB Connection
-│   │           │   ├── static/                # CSS/JS assets
-│   │           │   └── templates/             # index.html (Thymeleaf)
-│   │           └── java/com/santana/local/
-│   │               ├── controller/  # Serves the Web Dashboard
-│   │               ├── service/     # SyncTask (@Scheduled) & RestClient
-│   │               ├── model/       # JPA Entities (Mirrors backend)
-│   │               └── repository/  # Local DB access
-│   │
-│   └── core/                # APPLICATION A: Hardware Control (Python 3)
-│       ├── requirements.txt # Deps: fastapi, uvicorn, pyaudio, adafruit-circuitpython-motor
-│       ├── src/
-│       │   ├── api.py       # Internal REST API (Listens for commands from Java Manager)
-│       │   ├── audio.py     # Reads PyAudio USB ADC stream (RMS volume/FFT)
-│       │   └── motor.py     # Adafruit continuous servo control logic
-│       └── tests/           # Hardware mock tests
+├── DOCUMENTATION/
+│   ├── code_review_guide.md
+│   ├── gl-code-quality-report.md
+│   ├── supplementary_reference.md
+│   └── Sprint Planning/
+│       ├── SPRINT2_PLAN.md
+│       └── SPRINT2_PLAN2.md
 │
-└── database/                # SHARED: Database Definitions
-    ├── init.sql             # Table schemas (Used by BOTH Remote and Local Docker)
-    └── seed_data.sql        # Standard Tunings (E Standard, Drop D)
-
+├── RESEARCH/                        # Hardware & signal processing research
+│   ├── motor-report.md
+│   ├── motor-library-report.md
+│   ├── signal-processing-report.md
+│   └── ...
+│
+└── embedded/                        # Edge tier: Raspberry Pi 5
+    ├── .env
+    ├── docker-compose.yml           # Local MySQL container
+    ├── docker-compose.remote.yml    # Remote MySQL container
+    │
+    ├── core/                        # Python Core: FastAPI tuning service
+    │   ├── __init__.py
+    │   ├── api.py                   # FastAPI endpoints (/tune, /stop, /status)
+    │   ├── tuner.py                 # TunerService wrapper around TuningSession
+    │   ├── api.md                   # Quick curl reference
+    │   └── requirements.txt
+    │
+    ├── note_control/                # Pitch detection & motor control (Python)
+    │   ├── __init__.py
+    │   ├── yin_pitch.py             # YIN pitch detection algorithm
+    │   ├── FreqToNote.py            # Frequency → note/tuning-status mapper
+    │   ├── string_tuning.py         # TuningSession orchestration
+    │   ├── pid.py                   # PID controller
+    │   ├── pwm_motor.py             # Servo motor driver
+    │   ├── test_yin.py
+    │   ├── TestFreqToNote.py
+    │   └── requirements.txt
+    │
+    ├── backend/                     # Local backend: Java Spring Boot (port 8081)
+    │   ├── README.md                # Setup guide (Python Core + JAR build)
+    │   ├── build.gradle
+    │   ├── gradlew / gradlew.bat
+    │   └── src/
+    │       ├── main/
+    │       │   ├── java/com/santana/localbackend/
+    │       │   │   ├── LocalBackendApplication.java
+    │       │   │   ├── controller/  # TuningController, PresetController, LogController
+    │       │   │   ├── model/       # TuningState, Preset, SkeletonLog
+    │       │   │   ├── repository/  # JPA repositories
+    │       │   │   └── service/     # TuningService, PresetService, LogSyncScheduler
+    │       │   └── resources/
+    │       │       ├── application.properties
+    │       │       └── static/
+    │       │           └── index.html   # Frontend dashboard
+    │       └── test/
+    │           ├── java/com/santana/localbackend/
+    │           │   ├── TuningServiceTest.java
+    │           │   ├── TuningControllerTest.java
+    │           │   └── ...
+    │           └── resources/
+    │               └── application-test.properties
+    │
+    └── remote-backend/              # Remote backend: Spring Boot (cloud VM)
+        ├── build.gradle
+        ├── gradlew / gradlew.bat
+        └── src/
+            └── main/java/com/santana/remotebackend/logs/
+                ├── DeviceLog.java
+                ├── DeviceLogController.java
+                ├── DeviceLogRepository.java
+                └── DeviceLogSyncRequest.java
 ```
+
+**Documentation**
+
+- **[Backend (local Java + Python Core setup)](embedded/backend/README.md)** — Run the Spring Boot backend, Python Core first-time setup, JAR build, and audio device selection.
+
 #### Behavior
 
 #### Sequence Diagram
 
-
 ### Standards & Conventions
 
-<!--This is a link to a seperate coding conventions document / style guide-->
+
+
 [Style Guide & Conventions](STYLE.md)

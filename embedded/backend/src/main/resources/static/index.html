@@ -329,6 +329,11 @@
                 var uiState = state.status === "ACTIVE" ? "active" : state.status === "ERROR" ? "error" : "idle";
                 setTuningState(uiState, state.message || "");
                 if (state.targetHz) $targetFreq.textContent = state.targetHz.toFixed(2);
+                if (state.currentHz != null) {
+                    $currentFreq.textContent = state.currentHz.toFixed(2);
+                } else if (uiState !== "active") {
+                    $currentFreq.textContent = "--";
+                }
                 if (uiState !== "active") stopPollingState();
             } catch (_) { /* keep polling */ }
         }, 2000);
