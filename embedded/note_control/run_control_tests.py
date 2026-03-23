@@ -1,7 +1,7 @@
 # Entry point for running tests.
 
-from pid import Pid
-from pwm_motor import PWMMotor
+from embedded.note_control.pid import Pid
+from embedded.note_control.pwm_motor import PWMMotor
 
 # Test p gain of PID controller.
 def pid_p_test():

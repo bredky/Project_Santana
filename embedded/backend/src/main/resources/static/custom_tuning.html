@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add a Custom Tuning</title>
+    <!-- TODO: match style with current frontend
+    <style>
+        ...
+    </style> 
+    -->
+</head>
+<body>
+    <!-- container for dynamically generated dropdowns -->
+    <div id="tuning-container"></div>    
+
+    <!-- save tuning button -->
+    <button onclick="saveTuning()">Save tuning</button>
+
+    <script>
+
+        /**
+         * standard tuning (strign 6 -> 1) 
+         */
+        const standardTuning = ["E2", "A2", "D3", "G3", "B3", "E4"];
+
+        /** 
+         * chromatic scale (all 12 tones)
+         */
+        const notes = ["C", "C#", "D", "D#", "E", "F", 
+                        "F#", "G", "G#", "A", "A#", "B"];
+        
+        /**
+         * Convert note to a frequency (ie "E2" -> 82.41)
+         * 
+         * This function implements the fomula: 
+         * f = 440 * 2^((n-69/12))
+         * where n = MIDI note number
+         */
+        function noteToFrequency(note) {
+            const match = note.match(/^([A-G]#?)(\d)$/);
+            if (!match) return null;
+
+            let[_, pitch, octave] = match;
+            octave = parseInt(octave);
+
+            const noteIndex = notes.indexOf(pitch);
+            const midiNumber = noteIndex + (octave + 1) * 12;
+
+            const frequency = 440 * Math.pow(2, (midiNumber - 69) / 12);
+            return parseFloat(frequency.toFixed(2)); // rounded
+        }
+
+        /**
+         * generate note options
+         */
+        function generateVariants(note, stepsDown = 4) {
+            const match = note.match(/^([A-G]#?)(\d)$/);
+            if (!match) return [note];
+
+            let [_, pitch, octave] = match;
+            octave = parseInt(octave);
+
+            let index = notes.indexOf(pitch);
+            let result = [];
+
+            for (let i = 0; i < stepsDown; i++) {
+                let newIndex = index - i;
+                let newOctave = octave;
+
+                if (newIndex < 0) {
+                    newIndex += 12;
+                    newOctave -= 1;
+                }
+
+                result.push(notes[newIndex] + newOctave);
+            }
+
+            return result;
+        }
+
+        /**
+         * Dynamically create dropdowns for each string
+         */
+        const container = document.getElementById("tuning-container");
+
+        standardTuning.forEach((note, idx) => {
+            const stringNumber = 6 - idx;
+
+            const select = document.createElement("select");
+            select.id = "string" + stringNumber;
+            select.className = "string-select";
+
+            const variants = generateVariants(note, 4);
+
+            variants.forEach(n => {
+                const option = document.createElement("option");
+
+                const freq = noteToFrequency(n);
+
+                option.value = freq; // store freq
+                option.textContent = `${n} (${freq} Hz)`; // show both
+                if (n === note) option.selected = true;
+
+                select.appendChild(option);
+            });
+            container.appendChild(select);
+        });
+
+        /**
+         * collect tuning data
+         * 
+         * return note labels and frequencies
+         */
+        function saveTuning() {
+            const tuning = [];
+
+            for (let i = 6; i >= 1; i--) {
+                const select = document.getElementById("string" + i);
+
+                const selectedOption = select.options[select.selectedIndex];
+
+                tuning.push({
+                    note: selectedOption.textContent,
+                    frequency: parseFloat(select.value)
+                });
+            }
+
+            console.log("Saved tuning: ", tuning);
+
+            alert(tuning.map(t => t.note).join("\n"));
+
+            /*
+                Example output format
+                [
+                    { note: "E2 (82.41 Hz)", frequency: 82.41 },
+                     ...
+                ]
+            */
+        }
+
+    </script>
+
+</body>
+</html>

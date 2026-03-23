@@ -2,69 +2,260 @@ package com.santana.localbackend.service;
 
 import com.santana.localbackend.model.TuningState;
 import com.santana.localbackend.model.TuningState.Status;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.Locale;
 
 /**
  * Service managing the lifecycle of a guitar tuning session.
  *
  * <p>Holds the current {@link TuningState} as a volatile singleton so that
  * concurrent reads from the state-polling endpoint always see the latest
- * value. Currently the start/stop methods only update local state; a future
- * change (see {@code //TODO} markers) will add {@code RestTemplate} calls to
- * the Python Core FastAPI server to actually drive the motor.</p>
+ * value. Commands are forwarded to the Python Core FastAPI server so the
+ * dashboard controls the actual tuning loop.</p>
  *
  * @see TuningState
  */
 @Service
 public class TuningService {
 
+    private final RestTemplate restTemplate;
+    private final String coreBaseUrl;
     private volatile TuningState currentState = TuningState.idle("No tuning session started.");
+
+    @Autowired
+    public TuningService(@Value("${core.base-url:http://localhost:8001}") String coreBaseUrl) {
+        this(new RestTemplate(), coreBaseUrl);
+    }
+
+    public TuningService(RestTemplate restTemplate, String coreBaseUrl) {
+        this.restTemplate = restTemplate;
+        this.coreBaseUrl = stripTrailingSlash(coreBaseUrl);
+    }
 
     /**
      * Begin tuning a specific guitar string.
      *
-     * <p>Transitions the state to {@link TuningState.Status#ACTIVE} and records
-     * which string, preset, and target frequency are in play. The returned
-     * state is also what the dashboard receives via the controller.</p>
+     * <p>Transitions the local state to {@link Status#ACTIVE}, then POSTs
+     * {@code target_hz} and {@code string_index} to the Python Core's
+     * {@code /tune} endpoint. If the core is unreachable the state moves
+     * to {@link Status#ERROR}.</p>
      *
      * @param targetHz    target frequency in Hz
      * @param stringIndex zero-based string index (0–5)
      * @param stringLabel human-readable string name (e.g. "A2")
      * @param presetName  name of the active tuning preset
-     * @return the updated {@link TuningState} with status ACTIVE
+     * @return the updated {@link TuningState}
      */
-    public TuningState start(double targetHz, int stringIndex,
-                             String stringLabel, String presetName) {
-        currentState = new TuningState(
-                Status.ACTIVE, targetHz, stringIndex,
-                stringLabel, presetName,
-                "Tuning " + stringLabel + " to " + String.format("%.1f", targetHz) + " Hz (" + presetName + ")"
+    public synchronized TuningState start(double targetHz, int stringIndex,
+                                          String stringLabel, String presetName) {
+        try {
+            restTemplate.postForEntity(
+                    coreBaseUrl + "/tune",
+                    new CoreTuneRequest(targetHz, stringIndex),
+                    Void.class
+            );
+        } catch (RestClientException ex) {
+            currentState = errorState(
+                    targetHz,
+                    stringIndex,
+                    stringLabel,
+                    presetName,
+                    "Failed to start tuning: " + rootMessage(ex)
+            );
+            return currentState;
+        }
+
+        currentState = buildState(
+                Status.ACTIVE,
+                targetHz,
+                stringIndex,
+                stringLabel,
+                presetName,
+                "Tuning " + stringLabel + " to " + String.format("%.1f", targetHz) + " Hz (" + presetName + ")",
+                null,
+                null
         );
-        //TODO: add call to python core to start tuning
         return currentState;
     }
 
     /**
      * Stop the active tuning session and return to IDLE.
      *
-     * <p>Safe to call even when already idle — the state simply stays IDLE.</p>
+     * <p>POSTs to the Python Core's {@code /stop} endpoint, then transitions
+     * to IDLE. Safe to call even when already idle. If the core is unreachable
+     * the state moves to {@link Status#ERROR}.</p>
      *
-     * @return the updated {@link TuningState} with status IDLE
+     * @return the updated {@link TuningState}
      */
-    public TuningState stop() {
-        //TODO: add call to python core to stop tuning
+    public synchronized TuningState stop() {
+        try {
+            restTemplate.postForEntity(coreBaseUrl + "/stop", null, Void.class);
+        } catch (RestClientException ex) {
+            currentState = errorState(
+                    currentState.getTargetHz(),
+                    currentState.getStringIndex(),
+                    currentState.getStringLabel(),
+                    currentState.getPresetName(),
+                    "Failed to stop tuning: " + rootMessage(ex)
+            );
+            return currentState;
+        }
+
         currentState = TuningState.idle("Tuning stopped by user.");
         return currentState;
     }
 
     /**
-     * Return the current tuning state without side effects.
+     * Return the current tuning state, merging live data from the Python Core.
      *
-     * <p>Called by the frontend on a 2-second poll interval.</p>
+     * <p>GETs the Python Core's {@code /status} endpoint and folds
+     * {@code current_hz} and {@code confidence} into the local state. If the
+     * core is unreachable the state transitions to {@link Status#ERROR}.
+     * Called by the frontend on a 2-second poll interval.</p>
      *
      * @return the live {@link TuningState}
      */
-    public TuningState getState() {
+    public synchronized TuningState getState() {
+        CoreTuningStatus coreStatus;
+        try {
+            coreStatus = restTemplate.getForObject(coreBaseUrl + "/status", CoreTuningStatus.class);
+        } catch (RestClientException ex) {
+            currentState = errorState(
+                    currentState.getTargetHz(),
+                    currentState.getStringIndex(),
+                    currentState.getStringLabel(),
+                    currentState.getPresetName(),
+                    "Unable to reach tuning core: " + rootMessage(ex)
+            );
+            return currentState;
+        }
+
+        if (coreStatus == null || coreStatus.state() == null) {
+            currentState = errorState(
+                    currentState.getTargetHz(),
+                    currentState.getStringIndex(),
+                    currentState.getStringLabel(),
+                    currentState.getPresetName(),
+                    "Tuning core returned an invalid status response."
+            );
+            return currentState;
+        }
+
+        currentState = mapCoreStatus(coreStatus);
         return currentState;
+    }
+
+    private TuningState mapCoreStatus(CoreTuningStatus coreStatus) {
+        double targetHz = coreStatus.target_hz() != null ? coreStatus.target_hz() : currentState.getTargetHz();
+        int stringIndex = coreStatus.string_index() != null ? coreStatus.string_index() : currentState.getStringIndex();
+        String stringLabel = currentState.getStringLabel();
+        String presetName = currentState.getPresetName();
+        Double currentHz = coreStatus.current_hz();
+        Double confidence = coreStatus.confidence();
+
+        return switch (coreStatus.state().toLowerCase(Locale.ROOT)) {
+            case "tuning" -> buildState(
+                    Status.ACTIVE,
+                    targetHz,
+                    stringIndex,
+                    stringLabel,
+                    presetName,
+                    activeMessage(targetHz, stringLabel, presetName),
+                    currentHz,
+                    confidence
+            );
+            case "done" -> buildState(
+                    Status.IDLE,
+                    targetHz,
+                    stringIndex,
+                    stringLabel,
+                    presetName,
+                    completionMessage(stringLabel, presetName),
+                    currentHz,
+                    confidence
+            );
+            case "idle" -> TuningState.idle(idleMessage());
+            case "error" -> errorState(
+                    targetHz,
+                    stringIndex,
+                    stringLabel,
+                    presetName,
+                    "Tuning core reported an error."
+            );
+            default -> errorState(
+                    targetHz,
+                    stringIndex,
+                    stringLabel,
+                    presetName,
+                    "Unknown tuning core state: " + coreStatus.state()
+            );
+        };
+    }
+
+    private TuningState buildState(Status status, double targetHz, int stringIndex,
+                                   String stringLabel, String presetName, String message,
+                                   Double currentHz, Double confidence) {
+        TuningState state = new TuningState(
+                status,
+                targetHz,
+                stringIndex,
+                stringLabel,
+                presetName,
+                message
+        );
+        state.setCurrentHz(currentHz);
+        state.setConfidence(confidence);
+        return state;
+    }
+
+    private TuningState errorState(double targetHz, int stringIndex,
+                                   String stringLabel, String presetName, String message) {
+        return buildState(
+                Status.ERROR,
+                targetHz,
+                stringIndex,
+                stringLabel,
+                presetName,
+                message,
+                currentState.getCurrentHz(),
+                currentState.getConfidence()
+        );
+    }
+
+    private String activeMessage(double targetHz, String stringLabel, String presetName) {
+        if (stringLabel != null && presetName != null) {
+            return "Tuning " + stringLabel + " to " + String.format("%.1f", targetHz) + " Hz (" + presetName + ")";
+        }
+        return "Tuning in progress.";
+    }
+
+    private String completionMessage(String stringLabel, String presetName) {
+        if (stringLabel != null && presetName != null) {
+            return "Tuning complete for " + stringLabel + " (" + presetName + ")";
+        }
+        return "Tuning complete.";
+    }
+
+    private String idleMessage() {
+        if (currentState.getStatus() == Status.IDLE && currentState.getMessage() != null) {
+            return currentState.getMessage();
+        }
+        return "No tuning session started.";
+    }
+
+    private String rootMessage(Exception ex) {
+        if (ex.getCause() != null && ex.getCause().getMessage() != null) {
+            return ex.getCause().getMessage();
+        }
+        return ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
+    }
+
+    private String stripTrailingSlash(String url) {
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 }

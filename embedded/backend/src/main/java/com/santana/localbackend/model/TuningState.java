@@ -8,7 +8,9 @@ package com.santana.localbackend.model;
  * display error banner on ERROR, etc.).</p>
  *
  * <p>Fields such as {@code targetHz}, {@code stringIndex}, and {@code presetName}
- * are only meaningful when status is {@link Status#ACTIVE}.</p>
+ * are only meaningful when status is {@link Status#ACTIVE}. The {@code currentHz}
+ * and {@code confidence} fields are populated from the Python Core's
+ * {@code /status} response once the tuning loop is running.</p>
  */
 public class TuningState {
 
@@ -29,6 +31,8 @@ public class TuningState {
     private String stringLabel;
     private String presetName;
     private String message;
+    private Double currentHz;
+    private Double confidence;
 
     /** Default constructor — creates an empty state (used by Jackson deserialization). */
     public TuningState() {}
@@ -66,6 +70,19 @@ public class TuningState {
         return s;
     }
 
+    /**
+     * Factory method for creating an ERROR state with a descriptive message.
+     *
+     * @param message description of the error (e.g. "Python Core unreachable")
+     * @return a new {@link TuningState} with status {@link Status#ERROR}
+     */
+    public static TuningState error(String message) {
+        TuningState s = new TuningState();
+        s.status = Status.ERROR;
+        s.message = message;
+        return s;
+    }
+
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
     public double getTargetHz() { return targetHz; }
@@ -78,4 +95,8 @@ public class TuningState {
     public void setPresetName(String presetName) { this.presetName = presetName; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+    public Double getCurrentHz() { return currentHz; }
+    public void setCurrentHz(Double currentHz) { this.currentHz = currentHz; }
+    public Double getConfidence() { return confidence; }
+    public void setConfidence(Double confidence) { this.confidence = confidence; }
 }
