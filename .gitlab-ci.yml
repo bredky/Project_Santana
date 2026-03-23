@@ -20,8 +20,7 @@ python-lint-job:
     - pip install -r embedded/note_control/requirements.txt
     - pip install pylint pylint-gitlab
   script:
-    # Run pylint with the gitlab codeclimate format save save in json.
-    - pylint --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate . | tee codeclimate.json
+    - pylint --load-plugins=pylint_gitlab --output-format=gitlab-codeclimate --recursive=y embedded/ | tee codeclimate.json
   artifacts:
     when: always
     reports:
