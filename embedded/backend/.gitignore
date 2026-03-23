@@ -1,6 +1,7 @@
 # Gradle / build outputs (do not track)
 .gradle/
 build/
+build/tests/
 bin/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
