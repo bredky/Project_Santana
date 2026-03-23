@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 
-from yin_pitch import yin_pitch
+from embedded.note_control.yin_pitch import yin_pitch
 
 
 class TestYINPitch(unittest.TestCase):
