@@ -28,10 +28,10 @@ class Pid:
         self.kd = kd
 
         # Previous error saved for calculating derivative.
-        self._previousError = 0.0
+        self._previous_error = 0.0
 
         # Previous timestep initialized to sentinel value. Will be set to timestamp on first call of step and will be used to calculate derivative.
-        self._previousTime = -1
+        self._previous_time = -1
 
         # Initialize integral variable for calculating integral over each timestep.
         self._integral = 0.0
@@ -48,25 +48,25 @@ class Pid:
         """
 
         # Initialize previous error and previous time.
-        if self._previousTime == -1:
-            self._previousError = error
-            self._previousTime = time
+        if self._previous_time == -1:
+            self._previous_error = error
+            self._previous_time = time
 
         # Calculate elapsed time.
-        elapsedTime = time - self._previousTime
+        elapsed_time = time - self._previous_time
 
         # Calculate and update integral.
-        self._integral = self._integral + error * elapsedTime 
+        self._integral = self._integral + error * elapsed_time 
 
         # Calculate derivative.
-        if elapsedTime == 0:
+        if elapsed_time == 0:
             derivative = 0
         else:
-            derivative = (error - self._previousError) / elapsedTime
+            derivative = (error - self._previous_error) / elapsed_time
 
         # Update previous error and time for next step.
-        self._previousError = error
-        self._previousTime = time
+        self._previous_error = error
+        self._previous_time = time
 
         # Calculate and return the control signal.
         return self.kp * error + self.ki * self._integral + self.kd * derivative

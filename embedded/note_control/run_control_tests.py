@@ -105,9 +105,9 @@ def pwm_motor_init_test():
     pwm_motor = PWMMotor(None, kp, ki, kd)
 
     # Check that gains were set correctly.
-    assert pwm_motor.servoPID.kp == kp
-    assert pwm_motor.servoPID.ki == ki
-    assert pwm_motor.servoPID.kd == kd
+    assert pwm_motor.servo_pid.kp == kp
+    assert pwm_motor.servo_pid.ki == ki
+    assert pwm_motor.servo_pid.kd == kd
 
 def main():
     """ Entry point for running tests. Throws assertation error if test fails. 

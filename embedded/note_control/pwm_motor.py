@@ -14,23 +14,23 @@ class PWMMotor:
     """Represents a continuous rotation servo motor controlled via a pulse width modulation signal
     with a PID controller. PWM signal must come from a specified Raspberry Pi pin.
     """
-    def __init__(self, GPIOPin : int, kp : float, ki : float, kd : float):
+    def __init__(self, gpio_pin : int, kp : float, ki : float, kd : float):
         """Constructor for PWMMotor.
 
         Args:
-            GPIOPin: PIN to out PWM signal on. These refer to Raspberry PI pins.
+            gpio_pin: PIN to out PWM signal on. These refer to Raspberry PI pins.
             kp: The proportional gain of the PID controller.
             ki: The integral gain of the PID controller.
             kd: The derivative gain of the PID controller.
         """
 
         # Create a PID controller to control the motor.
-        self.servoPID = Pid(kp, ki, kd)
-        self.GPIOPin = GPIOPin
+        self.servo_pid = Pid(kp, ki, kd)
+        self.gpio_pin = gpio_pin
 
         # Create gpiozero servo object to control motor. Do not initialize if no pin set.
-        if self.GPIOPin is not None and Servo is not None:
-            self.servo = Servo(GPIOPin)
+        if self.gpio_pin is not None and Servo is not None:
+            self.servo = Servo(gpio_pin)
         else:
             self.servo = None
 
@@ -47,7 +47,7 @@ class PWMMotor:
         pitch_error_hz = desired_pitch_hz - measured_pitch_hz
 
         # Generate a control signal to the motor.
-        control_signal = self.servoPID.step(pitch_error_hz, time.time())
+        control_signal = self.servo_pid.step(pitch_error_hz, time.time())
 
         # Clip the control signal between -1 and 1.
         if control_signal > 1.0:
