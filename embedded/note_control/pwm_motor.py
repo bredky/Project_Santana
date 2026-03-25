@@ -10,9 +10,20 @@ try:
 except ImportError:
     from pid import Pid
 
-# Controls a PWN servo motor with a PID.
 class PWMMotor:
+    """Represents a continuous rotation servo motor controlled via a pulse width modulation signal
+    with a PID controller. PWM signal must come from a specified Raspberry Pi pin.
+    """
     def __init__(self, GPIOPin : int, kp : float, ki : float, kd : float):
+        """Constructor for PWMMotor.
+
+        Args:
+            GPIOPin: PIN to out PWM signal on. These refer to Raspberry PI pins.
+            kp: The proportional gain of the PID controller.
+            ki: The integral gain of the PID controller.
+            kd: The derivative gain of the PID controller.
+        """
+
         # Create a PID controller to control the motor.
         self.servoPID = Pid(kp, ki, kd)
         self.GPIOPin = GPIOPin
@@ -25,6 +36,13 @@ class PWMMotor:
 
     
     def control_step(self, desired_pitch_hz : float, measured_pitch_hz : float):
+        """Perform control step that determines control signal from PID and outputs control
+        signal as a PWM signal to the motor.
+
+        Args:
+            desired_pitch_hz: The desired guitar pitch in Hz to tune the peg to.
+            measured_pitch_hz: The current guitar pitch in Hz measured from ADC. This is the feedback.
+        """
         # Calculate pitch error.
         pitch_error_hz = desired_pitch_hz - measured_pitch_hz
 

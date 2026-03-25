@@ -1,10 +1,10 @@
-# Entry point for running tests.
-
 from embedded.note_control.pid import Pid
 from embedded.note_control.pwm_motor import PWMMotor
 
-# Test p gain of PID controller.
 def pid_p_test():
+    """ Test p gain of PID controller. Throws assertation error on fail.
+    """
+
     # Initialize pid with gains 1, 0, 0.
     pid1 = Pid(1, 0, 0)
 
@@ -23,8 +23,10 @@ def pid_p_test():
 
     # Test successful.
 
-# Test i gain of PID controller.
 def pid_i_test():
+    """Test i gain of PID controller. Throws assertation error on fail.
+    """
+
     # Initialize pid with gains 0, 5, 0.
     pid1 = Pid(0, 1, 0)
 
@@ -55,8 +57,10 @@ def pid_i_test():
 
     # Test successful.
 
-# Test d gain of PID controller.
 def pid_d_test():
+    """Test d gain of PID controller. Throws assertation error on fail.
+    """
+
     # Initialize pid with gains 0, 0, 1.
     pid1 = Pid(0, 0, 1)
 
@@ -89,8 +93,10 @@ def pid_d_test():
 
     # Test successful.
 
-# Test initialization of pwm motor class. Does not control hardware.
 def pwm_motor_init_test():
+    """Test initialization of pwm motor class. Does not control hardware. Throws assertation error on fail.
+    """
+
     # Initialize the PWMMotor with arbitrary PID gains.
     kp = 10
     ki = 2
@@ -104,6 +110,10 @@ def pwm_motor_init_test():
     assert pwm_motor.servoPID.kd == kd
 
 def main():
+    """ Entry point for running tests. Throws assertation error if test fails. 
+    Prints success message if all tests pass successfully.
+    """
+
     # Run tests.
     pid_p_test()
     pid_i_test()
