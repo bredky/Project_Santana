@@ -22,17 +22,17 @@ public class Preset {
     private String name;
 
     //Hertz frequency for each string
-    @Column(name = "string_5", nullable = false)
+    @Column(name = "string5", nullable = false)
     private BigDecimal string5;
-    @Column(name = "string_4", nullable = false)
+    @Column(name = "string4", nullable = false)
     private BigDecimal string4;
-    @Column(name = "string_3", nullable = false)
+    @Column(name = "string3", nullable = false)
     private BigDecimal string3;
-    @Column(name = "string_2", nullable = false)
+    @Column(name = "string2", nullable = false)
     private BigDecimal string2;
-    @Column(name = "string_1", nullable = false)
+    @Column(name = "string1", nullable = false)
     private BigDecimal string1;
-    @Column(name = "string_0", nullable = false)
+    @Column(name = "string0", nullable = false)
     private BigDecimal string0;
 
     /**

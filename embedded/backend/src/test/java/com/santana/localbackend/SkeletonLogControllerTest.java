@@ -34,11 +34,21 @@ class SkeletonLogControllerTest {
     @MockitoBean
     private SkeletonLogService logService;
 
+    /**
+     * Initialize Mock with full webapp context
+     */
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
 
+    /**
+     * Client sends valid Post
+     * 
+     * Expect that HTTP 201 is retured, saved log fields
+     * 
+     * @throws Exception 
+     */
     @Test
     void createLog_returns201WithSavedLog() throws Exception {
         SkeletonLog saved = new SkeletonLog("pi-001", "Hello from test");
@@ -62,6 +72,13 @@ class SkeletonLogControllerTest {
                 .andExpect(jsonPath("$.synced").value(false));
     }
 
+    /**
+     * Client sends valid post
+     * 
+     * Expect controller extract correctly, call service
+     * 
+     * @throws Exception
+     */
     @Test
     void createLog_callsServiceWithCorrectArgs() throws Exception {
         SkeletonLog saved = new SkeletonLog("device-x", "msg");
@@ -81,6 +98,13 @@ class SkeletonLogControllerTest {
         verify(logService).createLog("device-x", "msg");
     }
 
+    /**
+     * No logs exist in the system
+     * 
+     * Expect HTTP 200 ok, response is an empty JSON
+     * 
+     * @throws Exception
+     */
     @Test
     void getAllLogs_returnsEmptyArray() throws Exception {
         when(logService.getAllLogs()).thenReturn(Collections.emptyList());
@@ -91,6 +115,13 @@ class SkeletonLogControllerTest {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
+    /**
+     * Test multiple logs exist
+     * 
+     * Expect HTTP 200 OK, response contains all logs, JSON matches service output
+     * 
+     * @throws Exception
+     */
     @Test
     void getAllLogs_returnsList() throws Exception {
         SkeletonLog log1 = new SkeletonLog("pi-001", "Log 1");

@@ -5,6 +5,7 @@ import com.santana.localbackend.repository.PresetRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PresetService {
@@ -19,15 +20,11 @@ public class PresetService {
         return repository.findAll();
     }
 
-    public Preset getPresetById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Preset not found: " + id));
+    public Optional<Preset> getPresetById(Long id) {
+        return repository.findById(id);
     }
 
-    public Preset getPresetByName(String name) {
-        return repository.findByName(name)
-                .orElseThrow(() ->
-                        new RuntimeException("Preset not found: " + name));
+    public Optional<Preset> getPresetByName(String name) {
+        return repository.findByName(name);
     }
 }

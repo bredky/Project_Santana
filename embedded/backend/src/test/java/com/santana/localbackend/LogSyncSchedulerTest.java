@@ -31,6 +31,13 @@ class LogSyncSchedulerTest {
 
     @InjectMocks
     private LogSyncScheduler scheduler;
+
+    /**
+     * Tests syncing a yet unsynced log, remote server
+     * repsonds with HTTP 200 ok.
+     * 
+     * Expect log is synced, timestamp is set, repository saved
+     */
     @Test
     void syncUnsyncedLogs_successResponse_marksLogSynced() {
         SkeletonLog log = new SkeletonLog("pi-001", "hello");
@@ -48,6 +55,11 @@ class LogSyncSchedulerTest {
         assert log.getSyncedAt() != null;
     }
 
+    /**
+     * Tests log exists but server returns 500
+     * 
+     * Expect remain unsynced.
+     */
     @Test
     void syncUnsyncedLogs_failureResponse_leavesLogUnsynced() {
         SkeletonLog log = new SkeletonLog("pi-001", "hello");
@@ -64,6 +76,11 @@ class LogSyncSchedulerTest {
         assert !log.getSynced();
     }
 
+    /**
+     * remote call throws an exception
+     * 
+     * Expect that exception is internally handled, log unsynced
+     */
     @Test
     void syncUnsyncedLogs_remoteThrowsException_leavesLogUnsynced() {
         SkeletonLog log = new SkeletonLog("pi-001", "hello");
@@ -80,6 +97,11 @@ class LogSyncSchedulerTest {
         assert !log.getSynced();
     }
 
+    /**
+     * There are no unsynced logs
+     * 
+     * Expect scheduler performs no work, 
+     */
     @Test
     void syncUnsyncedLogs_noUnsyncedLogs_doesNothing() {
         when(repo.findBySyncedFalse()).thenReturn(Collections.emptyList());

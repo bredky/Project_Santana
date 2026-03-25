@@ -147,8 +147,8 @@
     };
 
     // ── Preset Data ────────────────────────────────────────────
-    const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
-    const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
+    const STRING_KEYS = ["string5", "string4", "string3", "string2", "string1", "string0"];
+    const STRING_LABELS = ["5", "4", "3", "2", "1", "0"];
 
     //Global variable to hold presets.  default presets that appear if nothing loads
     let PRESETS = [
@@ -223,6 +223,9 @@
     var tabButtons = document.querySelectorAll(".tab-btn");
     var pages      = document.querySelectorAll(".page");
 
+    /**
+     * Switch between the 2/3 existing pages: Tuner, Logs, Create Tuning
+     */
     function switchTab(targetId) {
         tabButtons.forEach(function (b) { b.classList.toggle("active", b.dataset.page === targetId); });
         pages.forEach(function (p) { p.classList.toggle("visible", p.id === targetId); });
@@ -233,6 +236,9 @@
         }
     }
 
+    /**
+     * 
+     */
     tabButtons.forEach(function (btn) {
         btn.addEventListener("click", function () { switchTab(this.dataset.page); });
     });
@@ -248,6 +254,9 @@
         }).join("");
     }
 
+    /**
+     * Renders the six notes and frequencies
+     */
     function renderStringGrid() {
         var preset = PRESETS[selectedPresetIndex];
         $stringGrid.innerHTML = STRING_KEYS.map(function (key, i) {
@@ -267,6 +276,9 @@
         });
     }
 
+    /**
+     * Sets the current notes to the ones in the currently selected preset
+     */
     function updateFreqDisplay() {
         var preset = PRESETS[selectedPresetIndex];
         var key = STRING_KEYS[selectedStringIndex];
@@ -276,6 +288,14 @@
 
     // ── Tuning Actions ─────────────────────────────────────────
 
+    /**
+     * Central UI state controller
+     * 
+     * States
+     *      -Idle, active, error
+     * 
+     * Updates UI
+     */
     function setTuningState(state, message) {
         $tuningStatus.className = "tuning-status " + state;
         $tuningStatus.textContent = message;
@@ -284,6 +304,10 @@
         $stopBtn.disabled = !isTuning;
     }
 
+    /**
+     * Triggers backend to start tuning
+     *         - change UI, post frequency, poll backend
+     */
     async function startTuning() {
         var preset = PRESETS[selectedPresetIndex];
         var key = STRING_KEYS[selectedStringIndex];
@@ -308,6 +332,9 @@
         }
     }
 
+    /**
+     * Stop tuning, reset UI
+     */
     async function stopTuning() {
         try {
             var state = await apiPost(ENDPOINTS.tuningStop, {});
@@ -321,6 +348,10 @@
 
     var statePoller = null;
 
+    /**
+     * Starts polling backend tuning every 2s.
+     * Updates UI state and frequency 
+     */ 
     function startPollingState() {
         stopPollingState();
         statePoller = setInterval(async function () {
@@ -345,6 +376,10 @@
 
     // ── Log History ────────────────────────────────────────────
 
+    /**
+     * grabs logs and renders table.
+     * Updates connection status
+     */
     async function refreshLogs() {
         try {
             var logs = await apiGet(ENDPOINTS.skeletonLogs);
@@ -356,6 +391,10 @@
         }
     }
 
+    /**
+     * Handles log table with
+     *  - Empty state, reverse chronological, expand/collapse 
+     */
     function renderLogTable(logs) {
         $logTableContainer.classList.remove("expanded");
         $showMoreBtn.style.display = "none";
@@ -395,12 +434,19 @@
 
     // ── Connection Check ───────────────────────────────────────
 
+    /**
+     * Updates connection indicator in header.
+     * @param {boolean} ok - true if backend reachable
+     */
     function setConnectionStatus(ok) {
         var dot = $connectionStatus.querySelector(".status-dot");
         dot.className = "status-dot " + (ok ? "ok" : "err");
         $connectionStatus.lastChild.textContent = ok ? "Connected" : "Unreachable";
     }
 
+    /**
+     * Checks Backend availiability with TuningState endpoint
+     */
     async function checkConnection() {
         try {
             await apiGet(ENDPOINTS.tuningState);

@@ -1,5 +1,9 @@
+package com.santana.localbackend;
+
 import java.util.List;
 import java.util.Optional;
+import java.util.Collections;
+import java.math.BigDecimal;
 
 import com.santana.localbackend.model.Preset;
 import com.santana.localbackend.repository.PresetRepository;
@@ -13,9 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Collections;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,12 +33,13 @@ class PresetServiceTest {
 
     private Preset preset;
 
+    //Sets up a new preset with minimal standard information
     @BeforeEach
     void setUp() {
         preset = new Preset();
         preset.setId(1L);
         preset.setName("E Standard");
-        preset.setString5(82.41);
+        preset.setString5(new BigDecimal("82.41"));
     }
 
     /**
@@ -53,14 +55,14 @@ class PresetServiceTest {
     }
 
     /**
-     * 
+     * Tests if getbyID returns a preset of the expected name
      */
     @Test
     void getPresetById_returnsPreset() {
 
         when(repository.findById(1L)).thenReturn(Optional.of(preset));
 
-        Preset result = service.getPresetById(1L);
+        Optional<Preset> result = service.getPresetById(1L);
 
         assertTrue(result.isPresent());
         assertEquals("E Standard", result.get().getName());
@@ -69,14 +71,14 @@ class PresetServiceTest {
     }
 
     /**
-     * 
+     * tests if getbyName returns a preset of the expected numerical value
      */
     @Test
     void getPresetByName_returnsPreset() {
 
         when(repository.findByName("E Standard")).thenReturn(Optional.of(preset));
 
-        Preset result = service.getPresetByName("E Standard");
+        Optional<Preset> result = service.getPresetByName("E Standard");
 
         assertTrue(result.isPresent());
         assertEquals(82.41, result.get().getString5());

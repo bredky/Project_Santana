@@ -8,6 +8,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TuningStateTest {
 
+    /**
+     * default constructor is used
+     * 
+     * Expect: State is initialized to IDLE, numeric fields default to 0, Optional metadata are null
+     */
     @Test
     void defaultConstructor_setsIdleStatus() {
         TuningState state = new TuningState();
@@ -19,6 +24,11 @@ class TuningStateTest {
         assertNull(state.getMessage());
     }
 
+    /**
+     * Paramterized constructor is used to fully define tuning session
+     * 
+     * Expect: all fields assigned correctly, no transformation or loss of precision
+     */
     @Test
     void parameterizedConstructor_setsAllFields() {
         TuningState state = new TuningState(
@@ -33,6 +43,13 @@ class TuningStateTest {
         assertEquals("Tuning A to 110.0 Hz", state.getMessage());
     }
 
+    /**
+     * idle() factory is used to reset state
+     * 
+     * Expect: status IDLE< message preserved, tuning fields are reset
+     * 
+     * Used when user stops tuning
+     */
     @Test
     void idleFactory_returnsIdleStateWithMessage() {
         TuningState state = TuningState.idle("Stopped.");
@@ -44,6 +61,11 @@ class TuningStateTest {
         assertNull(state.getPresetName());
     }
 
+    /**
+     * State is mutated via setters
+     * 
+     * Expect: setter updates corresponding field, no unintended side effects
+     */
     @Test
     void settersUpdateFields() {
         TuningState state = new TuningState();
@@ -63,6 +85,11 @@ class TuningStateTest {
         assertEquals("Error occurred", state.getMessage());
     }
 
+    /**
+     * Enum values are accessed and validated
+     * 
+     * Expect: enum contains exactly the supported states, valueOf resovles correvtly for each constant
+     */
     @Test
     void statusEnum_containsExpectedValues() {
         Status[] values = Status.values();

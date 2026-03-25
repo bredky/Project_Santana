@@ -2,6 +2,8 @@ package com.santana.localbackend;
 
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
+
 
 import com.santana.localbackend.model.Preset;
 import com.santana.localbackend.service.PresetService;
@@ -84,14 +86,14 @@ class PresetControllerTest {
         Preset preset = new Preset();   //Add Drop D with id 1
         preset.setId(1L);
         preset.setName("Drop D");
-        preset.setStringE2(73.42);
+        preset.setString5(new BigDecimal(73.42));
 
         when(service.getPresetById(1L)).thenReturn(preset);
 
         mockMvc.perform(get("/api/presets/1"))  // gets preset id 1
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Drop D"))
-                .andExpect(jsonPath("$.stringE2").value(73.42));
+                .andExpect(jsonPath("$.string5").value(new BigDecimal(73.42)));
     }
 
     /**
@@ -114,13 +116,13 @@ class PresetControllerTest {
     void getByName_returnsPreset() throws Exception {
         Preset preset = new Preset();
         preset.setName("E Standard");
-        preset.setString5(82.41);
+        preset.setString5(new BigDecimal(82.41));
 
         when(service.getPresetByName("E Standard")).thenReturn(preset);
 
         mockMvc.perform(get("/api/presets/name/E Standard"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.stringE2").value(82.41));
+            .andExpect(jsonPath("$.string5").value(82.41));
     }
 
     

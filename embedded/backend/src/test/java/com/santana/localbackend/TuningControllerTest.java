@@ -40,6 +40,13 @@ class TuningControllerTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
 
+    /**
+     * Test valid tuning request sent
+     * 
+     * Expect: HTTP 200 ok, response reflects ACTIVE, all fields return correct
+     * 
+     * @throws Exception
+     */
     @Test
     void start_returns200WithActiveState() throws Exception {
         TuningState active = new TuningState(
@@ -68,6 +75,12 @@ class TuningControllerTest {
                 .andExpect(jsonPath("$.message").value("Tuning A to 110.0 Hz (E Standard)"));
     }
 
+    /**
+     * Tuning successfully started
+     * 
+     * Ecpect: log entry created indicating tuning started
+     * @throws Exception
+     */
     @Test
     void start_createsLogEntry() throws Exception {
         TuningState active = new TuningState(
@@ -92,6 +105,12 @@ class TuningControllerTest {
         verify(logService).createLog(eq("pi-001"), contains("Tuning Started"));
     }
 
+    /**
+     * Stop endpoint called after tuning
+     * 
+     * Expect:  HTTP 200 ok, returned state is IDLE
+     * @throws Exception
+     */
     @Test
     void stop_returns200WithIdleState() throws Exception {
         TuningState idle = TuningState.idle("Tuning stopped by user.");
@@ -105,6 +124,12 @@ class TuningControllerTest {
                 .andExpect(jsonPath("$.message").value("Tuning stopped by user."));
     }
 
+    /**
+     * stop endpoint is invoked
+     * 
+     * Expect: log entry created indicating tuning stopped
+     * @throws Exception
+     */
     @Test
     void stop_createsLogEntry() throws Exception {
         when(tuningService.stop()).thenReturn(TuningState.idle("Stopped."));
@@ -117,6 +142,12 @@ class TuningControllerTest {
         verify(logService).createLog(eq("pi-001"), eq("Tuning Stopped by user"));
     }
 
+    /**
+     * no tuning session started
+     * 
+     * Expect: HTTP 200 OK, state is IDLE
+     * @throws Exception
+     */
     @Test
     void state_returns200WithCurrentState() throws Exception {
         TuningState state = TuningState.idle("No tuning session started.");
@@ -128,6 +159,12 @@ class TuningControllerTest {
                 .andExpect(jsonPath("$.message").value("No tuning session started."));
     }
 
+    /**
+     * tuning currently ative
+     * 
+     * Expect: state endpoint returns ACTIVE, frequency included in response
+     * @throws Exception
+     */
     @Test
     void state_returnsActiveWhenTuning() throws Exception {
         TuningState active = new TuningState(
@@ -142,6 +179,12 @@ class TuningControllerTest {
                 .andExpect(jsonPath("$.targetHz").value(196.0));
     }
 
+    /**
+     * state endpoint is called
+     * 
+     * Expect: no logging side effects occur
+     * @throws Exception
+     */
     @Test
     void state_doesNotCreateLogEntry() throws Exception {
         when(tuningService.getState()).thenReturn(TuningState.idle("idle"));
@@ -152,6 +195,12 @@ class TuningControllerTest {
         verifyNoInteractions(logService);
     }
 
+    /**
+     * Backend tuning service fails to start tuning
+     * 
+     * Expect: HTTP 502 Bad Gatewau, response ERROR, no log entry created
+     * @throws Exception
+     */
     @Test
     void start_returns502WhenCoreStartFails() throws Exception {
         TuningState error = new TuningState(
