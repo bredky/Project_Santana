@@ -50,7 +50,6 @@ class TuningSession:
         tuning_notes: Optional[List[str]] = None,
         tuning_freqs: Optional[List[float]] = None,
         device_index: Optional[int] = None,
-        mock_hardware: Optional[bool] = None,
         tuning_mode: Optional[str] = None,
     ):
         self.tuning_notes = tuning_notes or DEFAULT_TUNING_NOTES
@@ -63,7 +62,7 @@ class TuningSession:
                 self.device_index = None
         else:
             self.device_index = device_index
-        requested_mode = self._resolve_requested_mode(mock_hardware, tuning_mode)
+        requested_mode = self._resolve_requested_mode(tuning_mode)
         self.mock_hardware = requested_mode == HARDWARE_MODE_MOCK
 
         self.tuner = FreqToNote(self.tuning_notes, self.tuning_freqs)
@@ -96,13 +95,9 @@ class TuningSession:
         self._lock = threading.Lock()
         self.string_index: Optional[int] = None
 
-    def _resolve_requested_mode(
-        self, mock_hardware: Optional[bool], tuning_mode: Optional[str]
-    ) -> str:
+    def _resolve_requested_mode(self, tuning_mode: Optional[str]) -> str:
         if tuning_mode is not None:
             return self._normalize_mode(tuning_mode)
-        if mock_hardware is True:
-            return HARDWARE_MODE_MOCK
         env_mode = os.getenv("TUNING_MODE")
         if env_mode:
             return self._normalize_mode(env_mode)
@@ -298,8 +293,10 @@ def create_session(
     device_index: Optional[int] = None,
     tuning_mode: Optional[str] = None,
 ):
+    requested_mode = tuning_mode
+    if requested_mode is None and mock_hardware is True:
+        requested_mode = HARDWARE_MODE_MOCK
     return TuningSession(
         device_index=device_index,
-        mock_hardware=mock_hardware,
-        tuning_mode=tuning_mode,
+        tuning_mode=requested_mode,
     )
