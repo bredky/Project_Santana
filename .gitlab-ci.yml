@@ -86,8 +86,8 @@ python-test-job:
     - pip install -r embedded/note_control/requirements.txt
   script:
     - python3 -m embedded.note_control.run_control_tests 2>&1 | tee control_results.log
-    - python3 -m embedded.note_control.test_yin 2>&1 | tee yin_results.log
-    - python3 -m embedded.note_control.TestFreqToNote 2>&1 | tee freqtonote_results.log
+    - python3 -m embedded.note_control.yin_test 2>&1 | tee yin_results.log
+    - python3 -m embedded.note_control.FreqToNote_test 2>&1 | tee freqtonote_results.log
   artifacts:
     when: always
     paths:
