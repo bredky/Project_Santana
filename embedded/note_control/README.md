@@ -45,6 +45,7 @@ Notes:
 
 - Run this from the repo root, not from `~`
 - `MOCK_HARDWARE=true` avoids requiring the guitar/servo/audio hardware
+- `MOCK_MOTOR=true` keeps live audio pitch detection but disables servo control for manual tuning
 - Keep this terminal open while testing
 
 FastAPI sanity check:
@@ -56,7 +57,7 @@ curl http://127.0.0.1:8001/status
 Expected shape:
 
 ```json
-{"state":"idle","current_hz":null,"target_hz":null,"confidence":null,"string_index":null}
+{"state":"idle","current_hz":null,"target_hz":null,"confidence":null,"string_index":null,"detected_note":null,"tuning_result":null,"hardware_mode":"mock","motor_enabled":false}
 ```
 
 ### Terminal 3: Java backend
@@ -117,6 +118,8 @@ http://127.0.0.1:8081
 Pick a preset and string, then click `Tune`.
 
 With `MOCK_HARDWARE=true`, the current frequency should move toward the target and eventually finish without needing the real device.
+
+With `MOCK_MOTOR=true`, the current frequency comes from the live input device and the backend/frontend stay in a listen-only mode until the string is manually brought into tune.
 
 ## Running Note-Control-Only Scripts
 
