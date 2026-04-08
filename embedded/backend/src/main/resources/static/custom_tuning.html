@@ -246,6 +246,7 @@
             const id = dropdown.value;
 
             if (!id) return;
+            if (!confirm("Delete this preset?")) return;
 
             try {
                 const res = await fetch(`/api/presets/${id}`, {
@@ -256,8 +257,11 @@
                     throw new Error("Cannot delete preset");
                 }
 
-                // remove from dropdown
-                dropdown.querySelector(`option[value="${id}"]`).remove();
+                // remove from dropdown and name set
+                const removed = dropdown.querySelector(`option[value="${id}"]`);
+                const removedName = removed.textContent;
+                removed.remove();
+                existingPresetNames.delete(removedName);
             } catch (error) {
                 console.error(error);
                 alert("Error deleting preset");
