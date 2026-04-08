@@ -10,6 +10,11 @@
     -->
 </head>
 <body>
+    <select id="preset-dropdown"></select>
+
+    <!-- preset name input -->
+    <input id="preset-name" placeholder="Preset name" />
+
     <!-- container for tuning dropdowns -->
     <div id="tuning-container">
         
@@ -88,7 +93,10 @@
 
 
     <!-- save tuning button -->
-    <button onclick="saveTuning()">Save tuning</button>
+    <button onclick="submitPreset()">Save tuning</button>
+
+    <!-- delete tuning button -->
+    <button onclick="deletePreset()">Delete Selected Preset</button>
 
     <script>
 
@@ -108,6 +116,8 @@
         const noteOrder = ["C", "C#", "D", "D#", "E", "F",
                         "F#", "G", "G#", "A", "A#", "B"];
 
+        const existingPresetNames = new Set(); // should be updated when presets load
+
         /**
          * convert note name (ie 'E2') to frequency using A4 = 440 hz
          */
@@ -123,32 +133,143 @@
             return 440 * Math.pow(2, (midiNumber - 69) / 12);
         }
 
+        /** 
+         * load presets from backend on page load
+         */
+        async function loadPreset() {
+            try {
+                const res = await fetch("/api/presets");
+                const presets = await res.json();
+
+                const dropdown = document.getElementById("preset-dropdown");
+
+                presets.forEach(p => {
+                    const option = document.createElement("option");
+                    option.value = p.id;
+                    option.textContent = p.name;
+
+                    dropdown.appendChild(option);
+                    existingPresetNames.add(p.name);
+                });
+            } catch (error) {
+                console.error("Failed to load presets", error);
+            }
+        }
+
         /**
          * save tuning, export notes and frequencies
          */
-        function saveTuning() {
+        async function submitPreset() {
+            const name = document.getElementById("preset-name").value.trim();
             const selects = document.querySelectorAll("#tuning-container select");
 
-            const notes = [];
             const freqs = [];
 
-            // boxes are displayed 6 --> 1, iterate in reverse to get output 
-            // formatted 1 --> 6
             for (let i = selects.length - 1; i >= 0; i--) {
                 const note = selects[i].value;
-                notes.push(note);
-                freqs.push(Number(noteToFrequency(note).toFixed(2)));
+                const freq = Number(noteToFrequency(note).toFixed(2));
+                freqs.push(freq);
             }
 
-            console.log("Notes (strings 1 --> 6): ", notes);
-            console.log("Frequencies: ", freqs);
+            // validation BEFORE request
+            const error = validatePreset(name, freqs);
+            if (error) {
+                alert(error);
+                return;
+            }
 
-            // TODO: save tunings to backendWS
+            try {
+                const res = await fetch("/api/presets", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        frequencies: freqs
+                    })
+                });
 
-            // Example output:
-            // notes = ["E4", "B3", "G3", "D3", "A2", "E2"]
-            // freqs = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
+                if (!res.ok) {
+                    throw new Error("Failed to save preset");
+                }
+
+                const savedPreset = await res.json();
+
+                addPresetToDropdown(savedPreset);
+
+            } catch (err) {
+                console.error(err);
+                alert("Error saving preset");
+            }
         }
+
+        /**
+         * Validate preset input
+         */
+        function validatePreset(name, freqs) {
+            if (!name) {
+                return "Name is required";
+            }
+
+            if (existingPresetNames.has(name)) {
+                return "Preset name already exists";
+            }
+
+            for (let f of freqs) {
+                if (f < 60 || f > 400) {
+                    return "Frequency " + f + " Hz is out of range (60-400 Hz)";
+                }
+            }
+
+            return null;
+        }
+
+        /**
+         * Dynamically adds new preset to dropdown without refresh
+         */
+        function addPresetToDropdown(preset) {
+            const dropdown = document.getElementById("preset-dropdown");
+
+            const option = document.createElement("option");
+            option.value = preset.id;
+            option.textContent = preset.name;
+
+            dropdown.appendChild(option);
+            dropdown.value = preset.id;
+
+            existingPresetNames.add(preset.name);
+        }
+
+        async function deletePreset() {
+            const dropdown = document.getElementById("preset-dropdown");
+            const id = dropdown.value;
+
+            if (!id) return;
+            if (!confirm("Delete this preset?")) return;
+
+            try {
+                const res = await fetch(`/api/presets/${id}`, {
+                    method: "DELETE"
+                });
+
+                if (!res.ok) {
+                    throw new Error("Cannot delete preset");
+                }
+
+                // remove from dropdown and name set
+                const removed = dropdown.querySelector(`option[value="${id}"]`);
+                const removedName = removed.textContent;
+                removed.remove();
+                existingPresetNames.delete(removedName);
+            } catch (error) {
+                console.error(error);
+                alert("Error deleting preset");
+            }
+        }
+        
+        // load presets with page load
+        window.onload = loadPreset;
     </script>
 
 </body>
