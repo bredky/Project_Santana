@@ -78,6 +78,10 @@ public class TuningService {
                 presetName,
                 "Tuning " + stringLabel + " to " + String.format("%.1f", targetHz) + " Hz (" + presetName + ")",
                 null,
+                null,
+                null,
+                null,
+                null,
                 null
         );
         return currentState;
@@ -157,6 +161,10 @@ public class TuningService {
         String presetName = currentState.getPresetName();
         Double currentHz = coreStatus.current_hz();
         Double confidence = coreStatus.confidence();
+        String detectedNote = coreStatus.detected_note();
+        String tuningResult = coreStatus.tuning_result();
+        String hardwareMode = coreStatus.hardware_mode();
+        Boolean motorEnabled = coreStatus.motor_enabled();
 
         return switch (coreStatus.state().toLowerCase(Locale.ROOT)) {
             case "tuning" -> buildState(
@@ -165,9 +173,13 @@ public class TuningService {
                     stringIndex,
                     stringLabel,
                     presetName,
-                    activeMessage(targetHz, stringLabel, presetName),
+                    activeMessage(targetHz, stringLabel, presetName, currentHz, tuningResult, hardwareMode, motorEnabled),
                     currentHz,
-                    confidence
+                    confidence,
+                    detectedNote,
+                    tuningResult,
+                    hardwareMode,
+                    motorEnabled
             );
             case "done" -> buildState(
                     Status.IDLE,
@@ -175,9 +187,13 @@ public class TuningService {
                     stringIndex,
                     stringLabel,
                     presetName,
-                    completionMessage(stringLabel, presetName),
+                    completionMessage(stringLabel, presetName, hardwareMode, motorEnabled),
                     currentHz,
-                    confidence
+                    confidence,
+                    detectedNote,
+                    tuningResult,
+                    hardwareMode,
+                    motorEnabled
             );
             case "idle" -> TuningState.idle(idleMessage());
             case "error" -> errorState(
@@ -199,7 +215,9 @@ public class TuningService {
 
     private TuningState buildState(Status status, double targetHz, int stringIndex,
                                    String stringLabel, String presetName, String message,
-                                   Double currentHz, Double confidence) {
+                                   Double currentHz, Double confidence,
+                                   String detectedNote, String tuningResult,
+                                   String hardwareMode, Boolean motorEnabled) {
         TuningState state = new TuningState(
                 status,
                 targetHz,
@@ -210,6 +228,10 @@ public class TuningService {
         );
         state.setCurrentHz(currentHz);
         state.setConfidence(confidence);
+        state.setDetectedNote(detectedNote);
+        state.setTuningResult(tuningResult);
+        state.setHardwareMode(hardwareMode);
+        state.setMotorEnabled(motorEnabled);
         return state;
     }
 
@@ -223,22 +245,56 @@ public class TuningService {
                 presetName,
                 message,
                 currentState.getCurrentHz(),
-                currentState.getConfidence()
+                currentState.getConfidence(),
+                currentState.getDetectedNote(),
+                currentState.getTuningResult(),
+                currentState.getHardwareMode(),
+                currentState.getMotorEnabled()
         );
     }
 
-    private String activeMessage(double targetHz, String stringLabel, String presetName) {
+    private String activeMessage(double targetHz, String stringLabel, String presetName,
+                                 Double currentHz, String tuningResult,
+                                 String hardwareMode, Boolean motorEnabled) {
+        boolean listenOnly = isListenOnly(hardwareMode, motorEnabled);
+        if ("in_tune".equals(tuningResult) && stringLabel != null) {
+            String hz = currentHz != null ? " at " + String.format("%.2f", currentHz) + " Hz" : "";
+            return stringLabel + " is in tune" + hz + ".";
+        }
         if (stringLabel != null && presetName != null) {
-            return "Tuning " + stringLabel + " to " + String.format("%.1f", targetHz) + " Hz (" + presetName + ")";
+            if (listenOnly) {
+                return "Monitoring " + stringLabel + " at "
+                        + String.format("%.1f", targetHz) + " Hz (" + presetName + ")";
+            }
+            return "Tuning " + stringLabel + " to "
+                    + String.format("%.1f", targetHz) + " Hz (" + presetName + ")";
+        }
+        if (listenOnly) {
+            return "Listening for pitch updates.";
         }
         return "Tuning in progress.";
     }
 
-    private String completionMessage(String stringLabel, String presetName) {
+    private String completionMessage(String stringLabel, String presetName,
+                                     String hardwareMode, Boolean motorEnabled) {
+        boolean listenOnly = isListenOnly(hardwareMode, motorEnabled);
         if (stringLabel != null && presetName != null) {
+            if (listenOnly) {
+                return stringLabel + " is in tune (" + presetName + ")";
+            }
             return "Tuning complete for " + stringLabel + " (" + presetName + ")";
         }
+        if (listenOnly) {
+            return "String is in tune.";
+        }
         return "Tuning complete.";
+    }
+
+    private boolean isListenOnly(String hardwareMode, Boolean motorEnabled) {
+        if ("listen_only".equalsIgnoreCase(hardwareMode)) {
+            return true;
+        }
+        return motorEnabled != null && !motorEnabled;
     }
 
     private String idleMessage() {
