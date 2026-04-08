@@ -218,7 +218,7 @@
 
             for (let f of freqs) {
                 if (f < 60 || f > 400) {
-                    return "Frequency " + f + " Hz is out of range (60-400 hz)";
+                    return "Frequency " + f + " Hz is out of range (60-400 Hz)";
                 }
             }
 
@@ -236,7 +236,7 @@
             option.textContent = preset.name;
 
             dropdown.appendChild(option);
-            dropown.value = preset.id;
+            dropdown.value = preset.id;
 
             existingPresetNames.add(preset.name);
         }
@@ -265,7 +265,7 @@
         }
         
         // load presets with page load
-        window.onload = loadPresets;
+        window.onload = loadPreset();
     </script>
 
 </body>
