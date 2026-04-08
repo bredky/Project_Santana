@@ -42,6 +42,22 @@
 
         .freq-row { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1rem; font-size: 0.8rem; color: #888; }
         .freq-row strong { color: #e0e0e0; font-size: 0.95rem; }
+
+        .tuner-indicator { margin-bottom: 1rem; }
+        .indicator-labels { display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.68rem; color: #777; text-transform: uppercase; letter-spacing: 0.08em; }
+        .indicator-labels span:nth-child(2) { color: #bbb; }
+        .indicator-track { position: relative; height: 18px; border-radius: 999px; border: 1px solid #2a2a4a; background: linear-gradient(90deg, #5c1f2d 0%, #3b232b 40%, #1f4d34 50%, #3b232b 60%, #5c1f2d 100%); }
+        .indicator-track::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(90deg, transparent 0 11.5%, rgba(255,255,255,0.12) 11.5% 12%); }
+        .indicator-center-line { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 2px; transform: translateX(-50%); background: rgba(255,255,255,0.45); z-index: 1; }
+        .indicator-needle { position: absolute; top: -7px; left: 50%; width: 4px; height: 30px; border-radius: 999px; background: #f5f5f5; transform: translateX(-50%); box-shadow: 0 0 10px rgba(255,255,255,0.28); transition: left 0.18s ease-out, background 0.18s ease-out, box-shadow 0.18s ease-out; z-index: 2; }
+        .indicator-caption { margin-top: 0.45rem; text-align: center; font-size: 0.78rem; color: #888; min-height: 1rem; }
+        .tuner-indicator.flat .indicator-needle,
+        .tuner-indicator.sharp .indicator-needle { background: #ffc107; box-shadow: 0 0 12px rgba(255,193,7,0.28); }
+        .tuner-indicator.in-tune .indicator-needle { background: #4caf50; box-shadow: 0 0 12px rgba(76,175,80,0.35); }
+        .tuner-indicator.flat .indicator-caption,
+        .tuner-indicator.sharp .indicator-caption { color: #ffc107; }
+        .tuner-indicator.in-tune .indicator-caption { color: #4caf50; }
+
         .tuning-status { text-align: center; padding: 0.6rem; border-radius: 4px; font-size: 0.85rem; margin-bottom: 1.2rem; }
         .tuning-status.idle { background: #1a2a1a; color: #4caf50; }
         .tuning-status.active { background: #2a2a1a; color: #ffc107; }
@@ -99,6 +115,19 @@
         <div class="freq-row">
             <span>Target <strong id="targetFreqDisplay">--</strong> Hz</span>
             <span>Current <strong id="currentFreqDisplay">--</strong> Hz</span>
+        </div>
+
+        <div id="tunerIndicator" class="tuner-indicator waiting">
+            <div class="indicator-labels">
+                <span>Flat</span>
+                <span>In Tune</span>
+                <span>Sharp</span>
+            </div>
+            <div class="indicator-track" aria-hidden="true">
+                <div class="indicator-center-line"></div>
+                <div id="indicatorNeedle" class="indicator-needle"></div>
+            </div>
+            <div id="indicatorCaption" class="indicator-caption">Play the string to see tuning direction</div>
         </div>
 
         <div id="tuningStatus" class="tuning-status idle">Select a string and press Tune</div>
@@ -193,6 +222,9 @@
     const $stringGrid        = document.getElementById("stringGrid");
     const $targetFreq        = document.getElementById("targetFreqDisplay");
     const $currentFreq       = document.getElementById("currentFreqDisplay");
+    const $tunerIndicator    = document.getElementById("tunerIndicator");
+    const $indicatorNeedle   = document.getElementById("indicatorNeedle");
+    const $indicatorCaption  = document.getElementById("indicatorCaption");
     const $tuningStatus      = document.getElementById("tuningStatus");
     const $tuneBtn           = document.getElementById("tuneBtn");
     const $stopBtn           = document.getElementById("stopBtn");
@@ -251,6 +283,49 @@
         var key = STRING_KEYS[selectedStringIndex];
         $targetFreq.textContent = preset[key].toFixed(2);
         $currentFreq.textContent = "--";
+        resetTuningIndicator();
+    }
+
+    function resetTuningIndicator(message) {
+        $tunerIndicator.className = "tuner-indicator waiting";
+        $indicatorNeedle.style.left = "50%";
+        $indicatorCaption.textContent = message || "Play the string to see tuning direction";
+    }
+
+    function updateTuningIndicator(state) {
+        var indicatorState = "waiting";
+        var needlePosition = 50;
+        var caption = "Play the string to see tuning direction";
+
+        if (state && state.tuningResult === "waiting_for_signal") {
+            caption = "Play the selected string";
+        } else if (state && state.tuningResult === "out_of_range") {
+            caption = "Detected pitch is out of range";
+        }
+
+        if (state && state.currentHz != null && state.targetHz) {
+            var centsOff = 1200 * Math.log(state.currentHz / state.targetHz) / Math.LN2;
+            if (isFinite(centsOff)) {
+                var clampedCents = Math.max(-50, Math.min(50, centsOff));
+                needlePosition = 50 + clampedCents;
+
+                if (state.tuningResult === "in_tune" || Math.abs(centsOff) < 5) {
+                    indicatorState = "in-tune";
+                    needlePosition = 50;
+                    caption = "In tune";
+                } else if (state.tuningResult === "flat" || centsOff < 0) {
+                    indicatorState = "flat";
+                    caption = "Flat - " + Math.abs(centsOff).toFixed(1) + " cents low";
+                } else if (state.tuningResult === "sharp" || centsOff > 0) {
+                    indicatorState = "sharp";
+                    caption = "Sharp - " + Math.abs(centsOff).toFixed(1) + " cents high";
+                }
+            }
+        }
+
+        $tunerIndicator.className = "tuner-indicator " + indicatorState;
+        $indicatorNeedle.style.left = needlePosition + "%";
+        $indicatorCaption.textContent = caption;
     }
 
     // ── Tuning Actions ─────────────────────────────────────────
@@ -270,6 +345,7 @@
         var label = STRING_LABELS[selectedStringIndex];
 
         setTuningState("active", "Tuning " + label + " to " + targetHz.toFixed(1) + " Hz...");
+        updateTuningIndicator({ targetHz: targetHz, tuningResult: "waiting_for_signal" });
 
         try {
             var state = await apiPost(ENDPOINTS.tuningStart, {
@@ -284,6 +360,7 @@
             startPollingState();
         } catch (err) {
             setTuningState("error", "Tune failed: " + err.message);
+            resetTuningIndicator("Unable to read pitch");
         }
     }
 
@@ -295,6 +372,7 @@
         } catch (err) {
             setTuningState("idle", "Tuning stopped by user.");
         }
+        resetTuningIndicator();
         stopPollingState();
     }
 
@@ -313,6 +391,7 @@
                 } else if (uiState !== "active") {
                     $currentFreq.textContent = "--";
                 }
+                updateTuningIndicator(state);
                 if (uiState !== "active") stopPollingState();
             } catch (_) { /* keep polling */ }
         }, 2000);
