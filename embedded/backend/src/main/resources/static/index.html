@@ -46,8 +46,8 @@
         .tuner-indicator { margin-bottom: 1rem; }
         .indicator-labels { display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.68rem; color: #777; text-transform: uppercase; letter-spacing: 0.08em; }
         .indicator-labels span:nth-child(2) { color: #bbb; }
-        .indicator-track { position: relative; height: 18px; border-radius: 999px; border: 1px solid #2a2a4a; background: linear-gradient(90deg, #5c1f2d 0%, #3b232b 40%, #1f4d34 50%, #3b232b 60%, #5c1f2d 100%); overflow: hidden; }
-        .indicator-track::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 11.5%, rgba(255,255,255,0.12) 11.5% 12%); }
+        .indicator-track { position: relative; height: 18px; border-radius: 999px; border: 1px solid #2a2a4a; background: linear-gradient(90deg, #5c1f2d 0%, #3b232b 40%, #1f4d34 50%, #3b232b 60%, #5c1f2d 100%); }
+        .indicator-track::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(90deg, transparent 0 11.5%, rgba(255,255,255,0.12) 11.5% 12%); }
         .indicator-center-line { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 2px; transform: translateX(-50%); background: rgba(255,255,255,0.45); z-index: 1; }
         .indicator-needle { position: absolute; top: -7px; left: 50%; width: 4px; height: 30px; border-radius: 999px; background: #f5f5f5; transform: translateX(-50%); box-shadow: 0 0 10px rgba(255,255,255,0.28); transition: left 0.18s ease-out, background 0.18s ease-out, box-shadow 0.18s ease-out; z-index: 2; }
         .indicator-caption { margin-top: 0.45rem; text-align: center; font-size: 0.78rem; color: #888; min-height: 1rem; }
