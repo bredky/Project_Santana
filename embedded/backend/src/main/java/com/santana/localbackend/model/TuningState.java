@@ -19,7 +19,7 @@ public class TuningState {
      *
      * <ul>
      *   <li>{@link #IDLE}   — no session running; waiting for user action</li>
-     *   <li>{@link #ACTIVE} — motor is spinning, PID loop is running</li>
+     *   <li>{@link #ACTIVE} — tuning or listen-only monitoring is running</li>
      *   <li>{@link #ERROR}  — something went wrong (e.g. Python Core unreachable)</li>
      * </ul>
      */
@@ -33,6 +33,10 @@ public class TuningState {
     private String message;
     private Double currentHz;
     private Double confidence;
+    private String detectedNote;
+    private String tuningResult;
+    private String hardwareMode;
+    private Boolean motorEnabled;
 
     /** Default constructor — creates an empty state (used by Jackson deserialization). */
     public TuningState() {}
@@ -99,4 +103,12 @@ public class TuningState {
     public void setCurrentHz(Double currentHz) { this.currentHz = currentHz; }
     public Double getConfidence() { return confidence; }
     public void setConfidence(Double confidence) { this.confidence = confidence; }
+    public String getDetectedNote() { return detectedNote; }
+    public void setDetectedNote(String detectedNote) { this.detectedNote = detectedNote; }
+    public String getTuningResult() { return tuningResult; }
+    public void setTuningResult(String tuningResult) { this.tuningResult = tuningResult; }
+    public String getHardwareMode() { return hardwareMode; }
+    public void setHardwareMode(String hardwareMode) { this.hardwareMode = hardwareMode; }
+    public Boolean getMotorEnabled() { return motorEnabled; }
+    public void setMotorEnabled(Boolean motorEnabled) { this.motorEnabled = motorEnabled; }
 }

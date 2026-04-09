@@ -44,6 +44,7 @@ MOCK_HARDWARE=true uvicorn embedded.core.api:app --reload --port 8001
 ```
 
 - **`MOCK_HARDWARE=true`** — Simulates tuning without real audio/motor hardware. Use this on any dev machine that isn't the Raspberry Pi. Omit this when running on the Pi with a real microphone and servo.
+- **`MOCK_MOTOR=true`** — Uses the real audio/ADC input path but skips servo control. This is the manual-tuner mode: the webpage still shows live Hz and flat/sharp/in-tune status while the user tunes by hand.
 - **`--port 8001`** — Must match `core.base-url` in `application.properties`.
 
 #### Selecting an Audio Device (Raspberry Pi / real hardware)
@@ -58,6 +59,12 @@ Find the index of your microphone in the output, then pass it when starting the 
 
 ```bash
 AUDIO_DEVICE_INDEX=3 uvicorn embedded.core.api:app --reload --port 8001
+```
+
+If you want live pitch detection without the motor attached, combine the audio device selection with `MOCK_MOTOR=true`:
+
+```bash
+MOCK_MOTOR=true AUDIO_DEVICE_INDEX=3 uvicorn embedded.core.api:app --reload --port 8001
 ```
 
 Once uvicorn shows `Uvicorn running on http://127.0.0.1:8001`, you can start the Java backend.

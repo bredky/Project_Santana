@@ -5,5 +5,9 @@ public record CoreTuningStatus(
         Double current_hz,
         Double target_hz,
         Double confidence,
-        Integer string_index
+        Integer string_index,
+        String detected_note,
+        String tuning_result,
+        String hardware_mode,
+        Boolean motor_enabled
 ) {}
