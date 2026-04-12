@@ -28,6 +28,7 @@ STOP_DB_ON_EXIT="${STOP_DB_ON_EXIT:-false}"
 
 UVICORN_PID=""
 BACKEND_PID=""
+CLEANING_UP=false
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 log()  { echo "[startup] $*"; }
@@ -41,6 +42,8 @@ port_in_use() {
 }
 
 cleanup() {
+    if [[ "$CLEANING_UP" == "true" ]]; then return; fi
+    CLEANING_UP=true
     local exit_code=$?
     log "Shutting down…"
 

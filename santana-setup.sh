@@ -109,10 +109,10 @@ elif [[ -f "$APPCDS_PATH" ]]; then
     log "  Delete it and re-run setup to regenerate."
 else
     log "Creating AppCDS archive (training run)…"
-    (cd "$BACKEND_DIR" && java \
-        -XX:ArchiveClassesAtExit=app.jsa \
+    java \
+        -XX:ArchiveClassesAtExit="$APPCDS_PATH" \
         -Dspring.context.exit-on-refresh=true \
-        -jar build/libs/localbackend-0.0.1-SNAPSHOT.jar) || {
+        -jar "$JAR_PATH" || {
         warn "AppCDS training run failed — the startup script will still work without it."
     }
     if [[ -f "$APPCDS_PATH" ]]; then
