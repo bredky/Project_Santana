@@ -217,6 +217,29 @@ Project_11/
 
 - **[Backend (local Java + Python Core setup)](embedded/backend/README.md)** — Run the Spring Boot backend, Python Core first-time setup, JAR build, and audio device selection.
 
+### Deployment / Running on Raspberry Pi
+
+**Prerequisites:** JDK 21, Python 3 + venv, [Docker + Docker Compose](https://docs.docker.com/engine/install/debian/), and OS audio libraries (`libportaudio2`, `libsndfile1`, `libatlas-base-dev`). Docker must be installed manually; the setup script handles the rest.
+
+#### First-Time Setup
+
+```bash
+chmod +x santana-setup.sh santana-startup.sh
+./santana-setup.sh
+```
+
+This installs system packages, creates the Python venv, builds the backend JAR with an AppCDS archive, and generates a default `deploy/santana.env`. Review that env file and adjust hardware flags, audio device index, and PID parameters for your Pi.
+
+Set `SKIP_APT=true` to skip package installation, or `INSTALL_HW_DEPS=false` to skip `gpiozero` and other hardware-only Python packages.
+
+#### Running the Stack
+
+```bash
+./santana-startup.sh
+```
+
+Starts MySQL, the Python tuning core, and the Spring Boot backend in sequence — with health checks between each step. Press `Ctrl+C` to shut everything down cleanly.
+
 #### Behavior
 
 #### Sequence Diagram
