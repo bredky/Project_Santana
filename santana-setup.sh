@@ -122,10 +122,7 @@ fi
 
 # ── 5. Environment file ─────────────────────────────────────────────────────
 
-ENV_DIR="deploy"
-ENV_FILE="$ENV_DIR/santana.env"
-
-mkdir -p "$ENV_DIR"
+ENV_FILE="santana.env"
 
 if [[ -f "$ENV_FILE" ]]; then
     log "Environment file already exists at $ENV_FILE — not overwriting."
@@ -134,34 +131,40 @@ else
     cat > "$ENV_FILE" <<'ENVEOF'
 # ── Santana environment configuration ──
 # Sourced by santana-startup.sh on launch.
-# Uncomment and edit values for your Pi setup.
 
-# Hardware flags — omit MOCK_HARDWARE on the real Pi
-# MOCK_HARDWARE=true
+# ── Hardware / tuning mode ───────────────────────────────────────────────────
+# TUNING_MODE overrides the flags below. Values: "motor", "mock_motor", "mock"
+# TUNING_MODE=motor
+
+# Set to true to simulate all hardware (audio + motor). Leave false on the Pi.
+MOCK_HARDWARE=false
 MOCK_MOTOR=false
 
-# Audio device index (list devices: python3 -c "import sounddevice; print(sounddevice.query_devices())")
+# ── Audio & servo ────────────────────────────────────────────────────────────
+# List devices: python3 -c "import sounddevice; print(sounddevice.query_devices())"
 # AUDIO_DEVICE_INDEX=3
 
-# Servo GPIO pin
 SERVO_GPIO_PIN=18
 
-# PID tuning parameters
-PID_KP=1.0
+# ── PID tuning parameters(update hardcoded values to reference this env file) ───────────────────────────────────────────────────
+PID_KP=0.5
 PID_KI=0.1
 PID_KD=0.05
 
+# ── Ports ────────────────────────────────────────────────────────────────────
 # Python Core port — must match core.base-url in application.properties
 CORE_PORT=8001
+# Spring Boot backend port — must match server.port in application.properties
+BACKEND_PORT=8081
 
-# Startup timeouts (seconds)
+# ── Database ─────────────────────────────────────────────────────────────────
+# Must match embedded/docker-compose.yml and application.properties
+DB_PASSWORD=santana
+
+# ── Startup behaviour ───────────────────────────────────────────────────────
 DB_WAIT_TIMEOUT=60
 CORE_WAIT_TIMEOUT=30
-
-# JVM options for the backend on resource-constrained devices
 BACKEND_JVM_OPTS="-Xms128m -Xmx256m -XX:+UseSerialGC"
-
-# Set to true to stop the MySQL container when the startup script exits
 STOP_DB_ON_EXIT=false
 ENVEOF
     log "Edit $ENV_FILE with values appropriate for your Pi."
@@ -175,6 +178,6 @@ log " Setup complete!"
 log "════════════════════════════════════════════"
 echo ""
 log "Next steps:"
-log "  1. Review and edit deploy/santana.env"
+log "  1. Review and edit santana.env"
 log "  2. Run: ./santana-startup.sh"
 echo ""

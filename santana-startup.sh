@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 # ── Source optional env file ─────────────────────────────────────────────────
-ENV_FILE="${SANTANA_ENV_FILE:-deploy/santana.env}"
+ENV_FILE="${SANTANA_ENV_FILE:-santana.env}"
 if [[ -f "$ENV_FILE" ]]; then
     set -a
     # shellcheck disable=SC1090
@@ -17,6 +17,8 @@ fi
 
 # ── Configurable defaults ────────────────────────────────────────────────────
 CORE_PORT="${CORE_PORT:-8001}"
+BACKEND_PORT="${BACKEND_PORT:-8081}"
+DB_PASSWORD="${DB_PASSWORD:-santana}"
 DB_WAIT_TIMEOUT="${DB_WAIT_TIMEOUT:-60}"
 CORE_WAIT_TIMEOUT="${CORE_WAIT_TIMEOUT:-30}"
 BACKEND_JAR="${BACKEND_JAR:-embedded/backend/build/libs/localbackend-0.0.1-SNAPSHOT.jar}"
@@ -76,7 +78,7 @@ fi
 
 log "Waiting for MySQL to accept connections (timeout: ${DB_WAIT_TIMEOUT}s)…"
 elapsed=0
-until docker exec santana-local-db mysqladmin ping -h localhost -u root -psantana --silent 2>/dev/null; do
+until docker exec santana-local-db mysqladmin ping -h localhost -u root -p"$DB_PASSWORD" --silent 2>/dev/null; do
     if (( elapsed >= DB_WAIT_TIMEOUT )); then
         die "MySQL did not become ready within ${DB_WAIT_TIMEOUT}s."
     fi
@@ -119,8 +121,6 @@ done
 log "Python Core is healthy (${elapsed}s)."
 
 # ── 3. Spring Boot backend ──────────────────────────────────────────────────
-BACKEND_PORT=8081  # matches server.port in application.properties
-
 if port_in_use "$BACKEND_PORT"; then
     warn "Port $BACKEND_PORT already in use — assuming backend is running."
     log "Nothing new to start. Waiting for existing services…"

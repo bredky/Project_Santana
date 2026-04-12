@@ -228,7 +228,7 @@ chmod +x santana-setup.sh santana-startup.sh
 ./santana-setup.sh
 ```
 
-This installs system packages, creates the Python venv, builds the backend JAR with an AppCDS archive, and generates a default `deploy/santana.env`. Review that env file and adjust hardware flags, audio device index, and PID parameters for your Pi.
+This installs system packages, creates the Python venv, builds the backend JAR with an AppCDS archive, and generates a default `santana.env`. Review that env file and adjust hardware flags, audio device index, and PID parameters for your Pi.
 
 Set `SKIP_APT=true` to skip package installation, or `INSTALL_HW_DEPS=false` to skip `gpiozero` and other hardware-only Python packages.
 
