@@ -1,0 +1,17 @@
+[Unit]
+Description=Santana tuning stack (Python Core + Spring Boot backend)
+After=santana-db.service
+Requires=santana-db.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/pi/Project_11
+EnvironmentFile=/home/pi/Project_11/deploy/santana.env
+ExecStart=/home/pi/Project_11/deploy/santana-startup.sh
+Restart=on-failure
+RestartSec=10
+User=pi
+Group=pi
+
+[Install]
+WantedBy=multi-user.target

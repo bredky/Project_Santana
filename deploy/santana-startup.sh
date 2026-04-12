@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ── Resolve project root (directory this script lives in) ────────────────────
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+# ── Resolve project root (parent of deploy/) ────────────────────────────────
+DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$DEPLOY_DIR/.." && pwd)"
+cd "$PROJECT_ROOT"
 
 # ── Source optional env file ─────────────────────────────────────────────────
-ENV_FILE="${SANTANA_ENV_FILE:-santana.env}"
+ENV_FILE="${SANTANA_ENV_FILE:-deploy/santana.env}"
 if [[ -f "$ENV_FILE" ]]; then
     set -a
     # shellcheck disable=SC1090

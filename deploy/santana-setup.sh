@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$DEPLOY_DIR/.." && pwd)"
+cd "$PROJECT_ROOT"
 
 log()  { echo "[setup] $*"; }
 warn() { echo "[setup] WARNING: $*" >&2; }
@@ -15,7 +16,7 @@ INSTALL_HW_DEPS="${INSTALL_HW_DEPS:-true}"
 # ── 0. Preflight checks ─────────────────────────────────────────────────────
 
 log "Running first-time setup for Santana…"
-log "Project root: $SCRIPT_DIR"
+log "Project root: $PROJECT_ROOT"
 
 if [[ "$SKIP_APT" != "true" ]]; then
     if ! command -v sudo &>/dev/null; then
@@ -122,7 +123,7 @@ fi
 
 # ── 5. Environment file ─────────────────────────────────────────────────────
 
-ENV_FILE="santana.env"
+ENV_FILE="deploy/santana.env"
 
 if [[ -f "$ENV_FILE" ]]; then
     log "Environment file already exists at $ENV_FILE — not overwriting."
@@ -178,6 +179,6 @@ log " Setup complete!"
 log "════════════════════════════════════════════"
 echo ""
 log "Next steps:"
-log "  1. Review and edit santana.env"
-log "  2. Run: ./santana-startup.sh"
+log "  1. Review and edit deploy/santana.env"
+log "  2. Run: deploy/santana-startup.sh"
 echo ""
