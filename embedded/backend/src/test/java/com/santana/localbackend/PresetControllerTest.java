@@ -88,7 +88,7 @@ class PresetControllerTest {
         preset.setName("Drop D");
         preset.setString5(new BigDecimal(73.42));
 
-        when(service.getPresetById(1L)).thenReturn(preset);
+        when(service.getPresetById(1L)).thenReturn(Optional.of(preset));
 
         mockMvc.perform(get("/api/presets/1"))  // gets preset id 1
                 .andExpect(status().isOk())
@@ -118,7 +118,7 @@ class PresetControllerTest {
         preset.setName("E Standard");
         preset.setString5(new BigDecimal(82.41));
 
-        when(service.getPresetByName("E Standard")).thenReturn(preset);
+        when(service.getPresetByName("E Standard")).thenReturn(Optional.of(preset));
 
         mockMvc.perform(get("/api/presets/name/E Standard"))
             .andExpect(status().isOk())
