@@ -81,7 +81,7 @@ class PresetServiceTest {
         Optional<Preset> result = service.getPresetByName("E Standard");
 
         assertTrue(result.isPresent());
-        assertEquals(82.41, result.get().getString5());
+        assertEquals(new BigDecimal("82.41"), result.get().getString5());
 
         verify(repository).findByName("E Standard");
     }

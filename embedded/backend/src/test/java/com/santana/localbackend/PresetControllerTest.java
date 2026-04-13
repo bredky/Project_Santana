@@ -93,7 +93,7 @@ class PresetControllerTest {
         mockMvc.perform(get("/api/presets/1"))  // gets preset id 1
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Drop D"))
-                .andExpect(jsonPath("$.string5").value(new BigDecimal(73.42)));
+                .andExpect(jsonPath("$.string5").value(73.42));
     }
 
     /**
@@ -101,12 +101,13 @@ class PresetControllerTest {
      * @throws Exception
      */
     @Test
-    void getById_notFound_returns500() throws Exception {
+    void getById_notFound_returnsEmpty() throws Exception {
         when(service.getPresetById(99L))
-                .thenThrow(new RuntimeException("Preset not found"));
+                .thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/presets/99"))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
     }
 
     /**
