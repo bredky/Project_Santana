@@ -160,6 +160,7 @@ BACKEND_PORT=8081
 
 # ── Database ─────────────────────────────────────────────────────────────────
 # Must match embedded/docker-compose.yml and application.properties
+DB_USER=santana
 DB_PASSWORD=santana
 
 # ── Startup behaviour ───────────────────────────────────────────────────────
