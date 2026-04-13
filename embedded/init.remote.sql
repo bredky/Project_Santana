@@ -37,6 +37,15 @@ CREATE TABLE IF NOT EXISTS skeleton_log (
     synced_at  TIMESTAMP    NULL
 );
 
+-- Device IP registration (Pi announces its IP on boot)
+CREATE TABLE IF NOT EXISTS device_info (
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hostname      VARCHAR(64)  NOT NULL UNIQUE,
+    ip            VARCHAR(45)  NOT NULL,
+    port          INT          NOT NULL DEFAULT 8081,
+    registered_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
 -- Seed Data: Standard tuning presets
 INSERT INTO preset (name, string_e2, string_a, string_d, string_g, string_b, string_e4)
 VALUES

@@ -1,0 +1,18 @@
+[Unit]
+Description=WiscVPN GlobalProtect tunnel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/pi/Project_11
+EnvironmentFile=/home/pi/Project_11/deploy/santana.env
+ExecStart=/home/pi/Project_11/deploy/santana-vpn.sh
+ExecStop=/usr/local/bin/globalprotect disconnect
+Restart=on-failure
+RestartSec=30
+User=pi
+Group=pi
+
+[Install]
+WantedBy=multi-user.target

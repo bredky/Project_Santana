@@ -162,6 +162,14 @@ BACKEND_PORT=8081
 # Must match embedded/docker-compose.yml and application.properties
 DB_PASSWORD=santana
 
+# ── Remote backend ───────────────────────────────────────────────────────
+# URL of the remote VM running the cloud backend (used by log sync + IP registration)
+REMOTE_BASE_URL=http://localhost:8080
+
+# ── VPN ──────────────────────────────────────────────────────────────────
+VPN_PORTAL=uwmadison.vpn.wisc.edu
+VPN_TIMEOUT=60
+
 # ── Startup behaviour ───────────────────────────────────────────────────────
 DB_WAIT_TIMEOUT=60
 CORE_WAIT_TIMEOUT=30
