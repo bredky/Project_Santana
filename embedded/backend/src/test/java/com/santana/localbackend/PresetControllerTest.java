@@ -107,7 +107,7 @@ class PresetControllerTest {
 
     mockMvc.perform(get("/api/presets/99"))
             .andExpect(status().isOk())
-            .andExpect(content().json("null"));
+            .andExpect(content().string(""));
 }
 
     /**
