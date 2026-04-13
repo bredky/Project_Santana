@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS preset (
 );
 
 -- Registered users for marketplace / auth
-CREATE TABLE IF NOT EXISTS user (
+CREATE TABLE IF NOT EXISTS users (
     id            BIGINT AUTO_INCREMENT PRIMARY KEY,
     username      VARCHAR(64)  NOT NULL UNIQUE,
     email         VARCHAR(128) NOT NULL UNIQUE,
