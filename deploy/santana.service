@@ -1,8 +1,7 @@
 [Unit]
 Description=Santana tuning stack (Python Core + Spring Boot backend)
-After=santana-db.service santana-vpn.service santana-ip.service
+After=santana-db.service
 Requires=santana-db.service
-Wants=santana-vpn.service santana-ip.service
 
 [Service]
 Type=simple

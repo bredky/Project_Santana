@@ -1,18 +1,17 @@
 [Unit]
-Description=WiscVPN GlobalProtect tunnel
+Description=Register Pi IP with remote backend (SSH tunnel + Duo)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-Type=simple
+Type=oneshot
 WorkingDirectory=/home/pi/Project_11
 EnvironmentFile=/home/pi/Project_11/deploy/santana.env
-ExecStart=/home/pi/Project_11/deploy/santana-vpn.sh
-ExecStop=/usr/local/bin/globalprotect disconnect
-Restart=on-failure
-RestartSec=30
+ExecStart=/home/pi/Project_11/deploy/santana-register-ip.sh
 User=pi
 Group=pi
+# Allow up to 10 minutes for the user to approve the Duo push
+TimeoutStartSec=600
 
 [Install]
 WantedBy=multi-user.target
