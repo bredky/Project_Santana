@@ -5,11 +5,11 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/home/pi/Project_11
-EnvironmentFile=/home/pi/Project_11/deploy/santana.env
-ExecStart=/home/pi/Project_11/deploy/santana-register-ip.sh
-User=pi
-Group=pi
+WorkingDirectory=/home/santana/Project_11
+EnvironmentFile=/home/santana/Project_11/deploy/santana.env
+ExecStart=/home/santana/Project_11/deploy/santana-register-ip.sh
+User=santana
+Group=santana
 # Allow up to 10 minutes for the user to approve the Duo push
 TimeoutStartSec=600
 
