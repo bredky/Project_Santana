@@ -217,6 +217,56 @@ Project_11/
 
 - **[Backend (local Java + Python Core setup)](embedded/backend/README.md)** — Run the Spring Boot backend, Python Core first-time setup, JAR build, and audio device selection.
 
+### Deployment / Running on Raspberry Pi
+
+**Prerequisites:** JDK 21, Python 3 + venv, [Docker + Docker Compose](https://docs.docker.com/engine/install/debian/), and OS audio libraries (`libportaudio2`, `libsndfile1`, `libatlas-base-dev`). Docker must be installed manually; the setup script handles the rest.
+
+All deployment scripts live in the `deploy/` directory.
+
+#### First-Time Setup
+
+```bash
+chmod +x deploy/santana-setup.sh deploy/santana-startup.sh
+deploy/santana-setup.sh
+```
+
+This installs system packages, creates the Python venv, builds the backend JAR with an AppCDS archive, and generates a default `deploy/santana.env`. Review that env file and adjust hardware flags, audio device index, and PID parameters for your Pi.
+
+Set `SKIP_APT=true` to skip package installation, or `INSTALL_HW_DEPS=false` to skip `gpiozero` and other hardware-only Python packages.
+
+#### Running the Stack Manually
+
+```bash
+deploy/santana-startup.sh
+```
+
+Starts MySQL, the Python tuning core, and the Spring Boot backend in sequence — with health checks between each step. Press `Ctrl+C` to shut everything down cleanly.
+
+#### Auto-Start on Boot (systemd)
+
+To have the stack start automatically when the Pi boots:
+
+```bash
+# Copy unit files to systemd
+sudo cp deploy/santana-db.service deploy/santana.service /etc/systemd/system/
+
+# Reload, enable, and start
+sudo systemctl daemon-reload
+sudo systemctl enable santana-db.service santana.service
+sudo systemctl start santana.service
+```
+
+**Note:** The unit files assume the project is at `/home/pi/Project_11`. Edit the paths in both `.service` files if your install location differs.
+
+Check status and logs:
+
+```bash
+sudo systemctl status santana.service
+journalctl -u santana.service -f
+```
+
+To disable auto-start: `sudo systemctl disable santana-db.service santana.service`
+
 #### Behavior
 
 #### Sequence Diagram

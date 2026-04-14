@@ -37,3 +37,6 @@ venv/
 
 # Gemini
 GEMINI.md
+
+# Environment variables
+santana.env
