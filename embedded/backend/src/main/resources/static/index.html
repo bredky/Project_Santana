@@ -172,6 +172,7 @@
 
         presets:        API_BASE + "/api/presets"
     };
+    const TUNING_POLL_INTERVAL_MS = 500;
 
     // ── Preset Data ────────────────────────────────────────────
     const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
@@ -377,28 +378,49 @@
     }
 
     var statePoller = null;
+    var statePollingEnabled = false;
+    var statePollInFlight = false;
+
+    async function pollTuningState() {
+        if (!statePollingEnabled || statePollInFlight) return;
+
+        statePollInFlight = true;
+        try {
+            var state = await apiGet(ENDPOINTS.tuningState);
+            var uiState = state.status === "ACTIVE" ? "active" : state.status === "ERROR" ? "error" : "idle";
+            setTuningState(uiState, state.message || "");
+            if (state.targetHz) $targetFreq.textContent = state.targetHz.toFixed(2);
+            if (state.currentHz != null) {
+                $currentFreq.textContent = state.currentHz.toFixed(2);
+            } else if (uiState !== "active") {
+                $currentFreq.textContent = "--";
+            }
+            updateTuningIndicator(state);
+
+            if (uiState !== "active") {
+                stopPollingState();
+            }
+        } catch (_) { /* keep polling */ }
+        finally {
+            statePollInFlight = false;
+            if (statePollingEnabled) {
+                statePoller = setTimeout(pollTuningState, TUNING_POLL_INTERVAL_MS);
+            }
+        }
+    }
 
     function startPollingState() {
         stopPollingState();
-        statePoller = setInterval(async function () {
-            try {
-                var state = await apiGet(ENDPOINTS.tuningState);
-                var uiState = state.status === "ACTIVE" ? "active" : state.status === "ERROR" ? "error" : "idle";
-                setTuningState(uiState, state.message || "");
-                if (state.targetHz) $targetFreq.textContent = state.targetHz.toFixed(2);
-                if (state.currentHz != null) {
-                    $currentFreq.textContent = state.currentHz.toFixed(2);
-                } else if (uiState !== "active") {
-                    $currentFreq.textContent = "--";
-                }
-                updateTuningIndicator(state);
-                if (uiState !== "active") stopPollingState();
-            } catch (_) { /* keep polling */ }
-        }, 2000);
+        statePollingEnabled = true;
+        pollTuningState();
     }
 
     function stopPollingState() {
-        if (statePoller) { clearInterval(statePoller); statePoller = null; }
+        statePollingEnabled = false;
+        if (statePoller) {
+            clearTimeout(statePoller);
+            statePoller = null;
+        }
     }
 
     // ── Log History ────────────────────────────────────────────

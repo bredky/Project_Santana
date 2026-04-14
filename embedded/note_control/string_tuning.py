@@ -1,4 +1,11 @@
-"""Tuning session orchestration used by the FastAPI layer."""
+"""Session orchestration for audio-driven string tuning.
+
+This module coordinates the API-facing tuning session state with the lower-
+level pitch detection and optional motor control components. The core flow is:
+1. Resolve which runtime mode to use.
+2. Maintain thread-safe session state for the API.
+3. Run either the live audio loop or a deterministic mock loop.
+"""
 
 import os
 import threading
@@ -43,7 +50,13 @@ HARDWARE_MODE_LISTEN_ONLY = "listen_only"
 
 
 class TuningSession:
-    """Manage a single tuning session with optional mock hardware."""
+    """Manage one end-to-end tuning session.
+
+    A session owns the active tuning preset, the worker thread that performs
+    pitch detection, and the status fields returned to the API. Hardware is
+    optional, so the same object supports motor mode, listen-only mode, and a
+    mock mode used for local development and unit tests.
+    """
 
     def __init__(
         self,
@@ -96,6 +109,7 @@ class TuningSession:
         self.string_index: Optional[int] = None
 
     def _resolve_requested_mode(self, tuning_mode: Optional[str]) -> str:
+        """Choose the effective runtime mode from input and environment flags."""
         if tuning_mode is not None:
             return self._normalize_mode(tuning_mode)
         env_mode = os.getenv("TUNING_MODE")
@@ -108,6 +122,7 @@ class TuningSession:
         return HARDWARE_MODE_MOTOR
 
     def _normalize_mode(self, raw_mode: str) -> str:
+        """Collapse supported external aliases into the internal mode set."""
         mode = raw_mode.strip().lower()
         aliases = {
             HARDWARE_MODE_MOCK: HARDWARE_MODE_MOCK,
@@ -127,6 +142,7 @@ class TuningSession:
         return aliases[mode]
 
     def _normalize_detection(self, note: Optional[str], result: Optional[str]):
+        """Map low-level tuner output onto stable API status values."""
         if result in {"flat", "sharp", "in_tune"}:
             return note, result
         if note == "confidence too low, play string":
@@ -150,20 +166,27 @@ class TuningSession:
             self.tuning_result = tuning_result
 
     def change_preset(self, tuning_notes: List[str], tuning_freqs: List[float]):
+        """Replace the active preset without creating a new session object."""
         with self._lock:
             self.tuning_notes = tuning_notes
             self.tuning_freqs = tuning_freqs
             self.tuner = FreqToNote(tuning_notes, tuning_freqs)
 
     def start(self, target_hz: float, string_index: int):
+        """Start a worker for the requested string, replacing any prior worker."""
         if string_index < 0 or string_index >= len(self.tuning_notes):
             raise ValueError("string_index out of range (expected 0-5)")
+        prior_thread = None
         with self._lock:
             # Stop any existing session first.
             if self._thread and self._thread.is_alive():
                 self._stop_event.set()
-                self._thread.join(timeout=1.0)
+                prior_thread = self._thread
 
+        if prior_thread is not None:
+            prior_thread.join(timeout=1.0)
+
+        with self._lock:
             self._stop_event.clear()
             self.target_hz = target_hz
             self.string_index = string_index
@@ -185,16 +208,24 @@ class TuningSession:
             self._thread.start()
 
     def stop(self):
+        """Stop the worker and clear transient detection state."""
+        worker = None
         with self._lock:
             self._stop_event.set()
             if self._thread and self._thread.is_alive():
-                self._thread.join(timeout=1.0)
+                worker = self._thread
+
+        if worker is not None:
+            worker.join(timeout=1.0)
+
+        with self._lock:
             self.status = "idle"
             self.string_index = None
             self.detected_note = None
             self.tuning_result = None
 
     def get_status(self):
+        """Return the API-facing snapshot of the current session state."""
         with self._lock:
             return {
                 "state": self.status,
@@ -211,12 +242,12 @@ class TuningSession:
     def _audio_callback(self, indata, frames, time, status):
         new_samples = indata[:, 0]
         n = len(new_samples)
-        # slide circular buffer left by n samples
+        # Maintain a rolling analysis window for the YIN pitch detector.
         self.buffer[:-n] = self.buffer[n:]
-        # append newest audio at the tail
         self.buffer[-n:] = new_samples
 
     def _run(self, string_index: int):
+        """Dispatch to the active runtime loop and collapse failures to status."""
         try:
             if self.mock_hardware:
                 self._run_mock(string_index)
@@ -234,6 +265,7 @@ class TuningSession:
                     self.status = "done"
 
     def _run_live(self, string_index: int):
+        """Read microphone frames until the target string is stable in tune."""
         in_tunes = 0
         with sd.InputStream(
             device=self.device_index,
@@ -246,6 +278,8 @@ class TuningSession:
             while in_tunes < IN_TUNE_DETECT and not self._stop_event.is_set():
                 frame = self.buffer.copy()
                 rms = np.sqrt(np.mean(frame ** 2))
+                # Ignore near-silent frames so noise does not produce spurious
+                # pitch updates or unnecessary motor movement.
                 if rms > 0.01:
                     freq, conf = yin_pitch(
                         frame, SAMPLE_RATE, LOWER_HZ_BOUND, UPPER_HZ_BOUND
@@ -256,6 +290,8 @@ class TuningSession:
                             self.motor.control_step(desired, freq)
                         note, result = self.tuner.note_tuned(freq, string_index, conf)
                         self._update_detection(freq, conf, note, result)
+                        # Require repeated in-tune detections before declaring
+                        # success so one noisy frame does not finish the session.
                         if result == "in_tune":
                             in_tunes += 1
                         elif in_tunes > 0:
