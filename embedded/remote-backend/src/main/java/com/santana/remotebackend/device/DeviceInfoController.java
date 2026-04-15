@@ -39,9 +39,12 @@ public class DeviceInfoController {
     }
 
     @GetMapping("/ip")
-    public ResponseEntity<DeviceInfo> getLatest() {
-        return repo.findTopByOrderByRegisteredAtDesc()
-                .map(ResponseEntity::ok)
+    public ResponseEntity<DeviceInfo> getByHostname(
+            @RequestParam(required = false) String hostname) {
+        Optional<DeviceInfo> device = (hostname != null && !hostname.isBlank())
+                ? repo.findByHostname(hostname)
+                : repo.findTopByOrderByRegisteredAtDesc();
+        return device.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 }
