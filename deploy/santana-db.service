@@ -6,11 +6,11 @@ Requires=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=/home/pi/Project_11
+WorkingDirectory=/home/santana/Project_11
 ExecStart=/usr/bin/docker compose -f embedded/docker-compose.yml up -d
 ExecStop=/usr/bin/docker compose -f embedded/docker-compose.yml down
-User=pi
-Group=pi
+User=santana
+Group=santana
 
 [Install]
 WantedBy=multi-user.target

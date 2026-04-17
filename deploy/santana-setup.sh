@@ -35,7 +35,7 @@ else
         openjdk-21-jdk \
         python3 python3-pip python3-venv \
         libportaudio2 libsndfile1 libatlas-base-dev \
-        curl
+        curl expect
 fi
 
 missing=()
@@ -162,6 +162,18 @@ BACKEND_PORT=8081
 # Must match embedded/docker-compose.yml and application.properties
 DB_USER=santana
 DB_PASSWORD=santana
+
+# ── Remote backend ───────────────────────────────────────────────────────
+# URL of the remote VM running the cloud backend (used by log sync + IP registration)
+REMOTE_BASE_URL=http://localhost:8080
+
+# ── SSH tunnel (IP registration) ────────────────────────────────────────
+# Used by santana-register-ip.sh to open a transient tunnel and POST the Pi's IP.
+SSH_HOST=cs506x11.cs.wisc.edu
+SSH_USER=mtyagi
+SSH_PASSWORD=
+SSH_TUNNEL_PORT=18080
+REMOTE_PORT=8080
 
 # ── Startup behaviour ───────────────────────────────────────────────────────
 DB_WAIT_TIMEOUT=60

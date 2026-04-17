@@ -242,13 +242,33 @@ deploy/santana-startup.sh
 
 Starts MySQL, the Python tuning core, and the Spring Boot backend in sequence — with health checks between each step. Press `Ctrl+C` to shut everything down cleanly.
 
+#### IP Registration (SSH Tunnel + Duo)
+
+The Pi registers its IP with the remote backend so you can discover the dashboard address. Instead of a persistent VPN, the `santana-register-ip.sh` script opens a short-lived SSH tunnel to `cs506x11.cs.wisc.edu`, POSTs the IP, and tears down the tunnel.
+
+**Prerequisites:** `expect` must be installed (`sudo apt install expect`).
+
+**Configuration:** Set the following in `deploy/santana.env`:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SSH_HOST` | `cs506x11.cs.wisc.edu` | SSH jump host |
+| `SSH_USER` | `mtyagi` | NetID username |
+| `SSH_PASSWORD` | *(required)* | NetID password |
+| `SSH_TUNNEL_PORT` | `18080` | Local port for the forwarded tunnel |
+| `REMOTE_PORT` | `8080` | Port of the remote backend on the SSH host |
+
+**Auth flow:** The script sends your password, auto-selects Duo option **1**, and waits for you to approve the push on your phone. Once approved, the IP is posted and the tunnel closes.
+
 #### Auto-Start on Boot (systemd)
 
-To have the stack start automatically when the Pi boots:
+To have the database and app start automatically when the Pi boots:
 
 ```bash
 # Copy unit files to systemd
-sudo cp deploy/santana-db.service deploy/santana.service /etc/systemd/system/
+sudo cp deploy/santana-db.service deploy/santana.service \
+       deploy/santana-register-ip.service \
+       /etc/systemd/system/
 
 # Reload, enable, and start
 sudo systemctl daemon-reload
@@ -256,16 +276,33 @@ sudo systemctl enable santana-db.service santana.service
 sudo systemctl start santana.service
 ```
 
-**Note:** The unit files assume the project is at `/home/pi/Project_11`. Edit the paths in both `.service` files if your install location differs.
+The `santana-register-ip.service` is intentionally **not** enabled at boot — run it manually after boot so you can approve the Duo push:
+
+```bash
+sudo systemctl start santana-register-ip.service
+```
+
+**Note:** The unit files assume the project is at `/home/pi/Project_11`. Edit the paths in the `.service` files if your install location differs.
 
 Check status and logs:
 
 ```bash
 sudo systemctl status santana.service
 journalctl -u santana.service -f
+journalctl -u santana-register-ip.service
 ```
 
 To disable auto-start: `sudo systemctl disable santana-db.service santana.service`
+
+#### Finding the Pi's IP
+
+After running the IP registration script (and approving the Duo push), query the remote backend from a machine that can reach it:
+
+```bash
+curl http://<remote-vm>:8080/api/device/ip
+```
+
+This returns the Pi's hostname, IP, and dashboard port. Access the dashboard at `http://<ip>:<port>`.
 
 #### Behavior
 

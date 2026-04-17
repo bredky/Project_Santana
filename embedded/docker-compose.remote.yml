@@ -18,17 +18,21 @@ services:
       retries: 5
 
   api:
-    image: gradle:jdk21
+    image: eclipse-temurin:21-jdk
     container_name: santana-api
-    working_dir: /app
+    restart: unless-stopped
+    environment:
+      GRADLE_USER_HOME: /tmp/gradle
+    command: >
+      bash -c "cp -r /src/. /app/ && chmod +x /app/gradlew &&
+      cd /app && bash ./gradlew bootRun --no-daemon"
     volumes:
-      - ../embedded/remote-backend:/app
+      - ./remote-backend:/src:ro
     ports:
       - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
-    command: bash -c "chmod +x /app/gradlew && ./gradlew bootRun --no-daemon"
 
 volumes:
   db_data:
