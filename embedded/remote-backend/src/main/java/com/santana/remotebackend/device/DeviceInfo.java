@@ -20,7 +20,7 @@ public class DeviceInfo {
     @Column(nullable = false)
     private Integer port = 8081;
 
-    @Column(name = "registered_at", insertable = false, updatable = false)
+    @Column(name = "registered_at")
     private LocalDateTime registeredAt;
 
     public DeviceInfo() {}
@@ -29,6 +29,12 @@ public class DeviceInfo {
         this.hostname = hostname;
         this.ip = ip;
         this.port = port;
+    }
+
+    @PrePersist
+    @PreUpdate
+    void touchRegisteredAt() {
+        this.registeredAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }
@@ -44,3 +50,4 @@ public class DeviceInfo {
 
     public LocalDateTime getRegisteredAt() { return registeredAt; }
 }
+
