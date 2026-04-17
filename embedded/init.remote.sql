@@ -17,6 +17,15 @@ CREATE TABLE IF NOT EXISTS preset (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Registered users for marketplace / auth
+CREATE TABLE IF NOT EXISTS users (
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username      VARCHAR(64)  NOT NULL UNIQUE,
+    email         VARCHAR(128) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Logs pushed from the Pi to the cloud via /api/logs/sync
 CREATE TABLE IF NOT EXISTS device_log (
     id         BIGINT AUTO_INCREMENT PRIMARY KEY,
