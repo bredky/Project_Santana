@@ -14,11 +14,18 @@ from typing import List, Optional
 
 import numpy as np
 
+# --- Conditional imports --------------------------------------------------
+# sounddevice is only available on hardware with an audio interface.
+# When running tests or dev machines without a mic, sd is set to None and
+# the code falls back to mock mode instead of crashing at import time.
 try:
     import sounddevice as sd
 except Exception:
     sd = None
 
+# PWMMotor wraps the PCA9685 I2C PWM driver.  It is only importable on a
+# Raspberry Pi with the required I2C libraries installed.  On dev machines
+# PWMMotor is None and the session simply skips motor output.
 try:
     from .pwm_motor import PWMMotor
 except Exception:
@@ -27,6 +34,9 @@ except Exception:
     except Exception:
         PWMMotor = None
 
+# yin_pitch and FreqToNote are local modules with no hardware dependency.
+# The relative import path is tried first (when running as a package),
+# then the bare name (when running a file directly during development).
 try:
     from .yin_pitch import yin_pitch
     from .FreqToNote import FreqToNote
@@ -34,19 +44,23 @@ except ImportError:
     from yin_pitch import yin_pitch
     from FreqToNote import FreqToNote
 
-SAMPLE_RATE = 44100
-FRAME_SIZE = 4096
-HOP_SIZE = 1024
-IN_TUNE_DETECT = 10
-SLEEP_MULTIPLIER = 1
-LOWER_HZ_BOUND = 60
-UPPER_HZ_BOUND = 400
+# --- Audio / pitch-detection constants ------------------------------------
+SAMPLE_RATE = 44100          # CD-quality sample rate expected by YIN.
+FRAME_SIZE = 4096            # Rolling buffer length fed to the YIN estimator.
+HOP_SIZE = 1024              # Samples between successive pitch estimates.
+IN_TUNE_DETECT = 10          # Consecutive in-tune frames needed before "done".
+SLEEP_MULTIPLIER = 1         # Scale factor on the inter-frame sleep duration.
+LOWER_HZ_BOUND = 60          # YIN lower frequency limit (below low-E2 ~82 Hz).
+UPPER_HZ_BOUND = 400         # YIN upper frequency limit (above high-E4 ~330 Hz).
 
+# Standard guitar tuning, ordered high-E to low-E (string indices 0-5).
 DEFAULT_TUNING_NOTES = ["E4", "B3", "G3", "D3", "A2", "E2"]
 DEFAULT_TUNING_FREQS = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41]
-HARDWARE_MODE_MOCK = "mock"
-HARDWARE_MODE_MOTOR = "motor"
-HARDWARE_MODE_LISTEN_ONLY = "listen_only"
+
+# Runtime mode identifiers — determine which hardware is active.
+HARDWARE_MODE_MOCK = "mock"             # No hardware; simulated convergence.
+HARDWARE_MODE_MOTOR = "motor"           # Live audio + PID-controlled servo.
+HARDWARE_MODE_LISTEN_ONLY = "listen_only"  # Live audio, no motor output.
 
 
 class TuningSession:
@@ -65,8 +79,14 @@ class TuningSession:
         device_index: Optional[int] = None,
         tuning_mode: Optional[str] = None,
     ):
+        # --- Preset: note names and their target frequencies ---------------
         self.tuning_notes = tuning_notes or DEFAULT_TUNING_NOTES
         self.tuning_freqs = tuning_freqs or DEFAULT_TUNING_FREQS
+
+        # --- Audio device selection ----------------------------------------
+        # An explicit device_index takes precedence; otherwise fall back to
+        # the AUDIO_DEVICE_INDEX env var.  Invalid env values are silently
+        # ignored so the system can still start in mock mode.
         env_device = os.getenv("AUDIO_DEVICE_INDEX")
         if device_index is None and env_device is not None:
             try:
@@ -75,16 +95,25 @@ class TuningSession:
                 self.device_index = None
         else:
             self.device_index = device_index
+
+        # --- Mode resolution -----------------------------------------------
+        # Determine whether we run with real hardware (motor + audio),
+        # audio-only (listen_only), or fully simulated (mock).
         requested_mode = self._resolve_requested_mode(tuning_mode)
         self.mock_hardware = requested_mode == HARDWARE_MODE_MOCK
 
+        # --- Pitch-comparison engine and optional motor ---------------------
         self.tuner = FreqToNote(self.tuning_notes, self.tuning_freqs)
         self.motor = None
         self.motor_enabled = False
+        # Start with listen-only; upgrade to motor mode only if the driver
+        # initializes successfully below.
         self.hardware_mode = HARDWARE_MODE_MOCK if self.mock_hardware else HARDWARE_MODE_LISTEN_ONLY
         if requested_mode == HARDWARE_MODE_MOTOR and PWMMotor is not None:
             gpio_pin = os.getenv("SERVO_GPIO_PIN")
             if gpio_pin:
+                # PID gains are configured via environment to allow tuning
+                # without redeploying the code.
                 kp = float(os.getenv("PID_KP", "0.5"))
                 ki = float(os.getenv("PID_KI", "0.1"))
                 kd = float(os.getenv("PID_KD", "0.05"))
@@ -92,44 +121,75 @@ class TuningSession:
                     self.motor = PWMMotor(int(gpio_pin), kp, ki, kd)
                     self.motor_enabled = self.motor is not None
                 except Exception:
+                    # PWM init can fail if I2C bus is unavailable; degrade
+                    # gracefully to listen-only mode.
                     self.motor = None
                     self.motor_enabled = False
         if self.motor_enabled:
             self.hardware_mode = HARDWARE_MODE_MOTOR
+
+        # --- Rolling audio buffer for YIN pitch detection ------------------
         self.buffer = np.zeros(FRAME_SIZE)
-        self.status = "idle"
-        self.current_hz: Optional[float] = None
-        self.target_hz: Optional[float] = None
-        self.confidence: Optional[float] = None
-        self.detected_note: Optional[str] = None
-        self.tuning_result: Optional[str] = None
+
+        # --- API-visible session state -------------------------------------
+        self.status = "idle"                          # idle | tuning | done | error
+        self.current_hz: Optional[float] = None       # last detected frequency
+        self.target_hz: Optional[float] = None        # desired target frequency
+        self.confidence: Optional[float] = None       # YIN confidence (0-1)
+        self.detected_note: Optional[str] = None      # note name, e.g. "A2"
+        self.tuning_result: Optional[str] = None      # flat | sharp | in_tune
+
+        # --- Threading primitives ------------------------------------------
+        # _thread:       the active worker running _run_live or _run_mock.
+        # _stop_event:   cooperative cancellation flag checked by the worker.
+        # _lock:         fine-grained data lock protecting the fields above
+        #                so get_status() and _update_detection() never see
+        #                a half-written snapshot.
+        # _transition_lock: coarse-grained lifecycle lock that serializes
+        #                entire start() and stop() operations.  This closes
+        #                the TOCTOU window between "signal old worker" and
+        #                "launch new worker" — without it, two concurrent
+        #                start() calls could both capture the same prior
+        #                worker, join it, and each launch a new thread.
         self._thread: Optional[threading.Thread] = None
         self._stop_event = threading.Event()
         self._lock = threading.Lock()
-        # Coarse-grained lock that serializes entire start() and stop()
-        # lifecycle operations.  This prevents a TOCTOU race where two
-        # concurrent callers both capture the same prior worker thread
-        # reference, join it, and then each launch a new worker.
-        # _lock (above) remains the fine-grained data lock used by
-        # get_status(), _update_detection(), and other fast paths.
         self._transition_lock = threading.Lock()
         self.string_index: Optional[int] = None
 
     def _resolve_requested_mode(self, tuning_mode: Optional[str]) -> str:
-        """Choose the effective runtime mode from input and environment flags."""
+        """Choose the effective runtime mode from input and environment flags.
+
+        Precedence order (first match wins):
+          1. Explicit tuning_mode argument from the caller.
+          2. TUNING_MODE environment variable.
+          3. MOCK_HARDWARE=true  →  mock mode.
+          4. MOCK_MOTOR=true     →  listen-only (audio without servo).
+          5. Default              →  motor mode (full hardware).
+        """
+        # 1. Explicit argument has highest priority.
         if tuning_mode is not None:
             return self._normalize_mode(tuning_mode)
+        # 2. Env var gives deployment-time override without code changes.
         env_mode = os.getenv("TUNING_MODE")
         if env_mode:
             return self._normalize_mode(env_mode)
+        # 3-4. Legacy boolean env flags for backwards compatibility.
         if os.getenv("MOCK_HARDWARE", "false").lower() == "true":
             return HARDWARE_MODE_MOCK
         if os.getenv("MOCK_MOTOR", "false").lower() == "true":
             return HARDWARE_MODE_LISTEN_ONLY
+        # 5. On the Pi with no overrides, run with full hardware.
         return HARDWARE_MODE_MOTOR
 
     def _normalize_mode(self, raw_mode: str) -> str:
-        """Collapse supported external aliases into the internal mode set."""
+        """Collapse supported external aliases into the internal mode set.
+
+        Several user-friendly synonyms map onto the three canonical modes:
+          mock        →  mock
+          live, full  →  motor
+          adc_only, detect_only, manual, monitor  →  listen_only
+        """
         mode = raw_mode.strip().lower()
         aliases = {
             HARDWARE_MODE_MOCK: HARDWARE_MODE_MOCK,
@@ -149,13 +209,23 @@ class TuningSession:
         return aliases[mode]
 
     def _normalize_detection(self, note: Optional[str], result: Optional[str]):
-        """Map low-level tuner output onto stable API status values."""
+        """Map low-level tuner output onto stable API status values.
+
+        FreqToNote.note_tuned() can return human-readable error strings
+        like "confidence too low, play string" instead of a proper
+        (note, result) pair.  This method translates those into machine-
+        friendly status codes the frontend can switch on.
+        """
+        # Normal case: the tuner returned a valid comparison result.
         if result in {"flat", "sharp", "in_tune"}:
             return note, result
+        # YIN confidence was below threshold — prompt the user to play.
         if note == "confidence too low, play string":
             return None, "waiting_for_signal"
+        # Detected frequency is outside the guitar range.
         if note == "input freq out of bounds":
             return None, "out_of_range"
+        # Catch-all for any other unexpected tuner output.
         return None, None
 
     def _update_detection(
@@ -165,6 +235,12 @@ class TuningSession:
         note: Optional[str],
         result: Optional[str],
     ):
+        """Write the latest pitch-detection results to session state.
+
+        Called by the worker thread (_run_live / _run_mock) after each
+        pitch estimate.  Acquires _lock to ensure get_status() never
+        reads a half-updated snapshot (e.g. new freq with old note).
+        """
         detected_note, tuning_result = self._normalize_detection(note, result)
         with self._lock:
             self.current_hz = freq
@@ -244,7 +320,12 @@ class TuningSession:
                 self.tuning_result = None
 
     def get_status(self):
-        """Return the API-facing snapshot of the current session state."""
+        """Return the API-facing snapshot of the current session state.
+
+        Acquires _lock (not _transition_lock) so it never blocks behind
+        a slow start()/stop() lifecycle.  The returned dict is a shallow
+        copy — callers can read it without holding any lock.
+        """
         with self._lock:
             return {
                 "state": self.status,
@@ -259,33 +340,66 @@ class TuningSession:
             }
 
     def _audio_callback(self, indata, frames, time, status):
-        new_samples = indata[:, 0]
+        """Receive a block of audio samples from the sounddevice stream.
+
+        Called on the sounddevice C-level callback thread (not the Python
+        worker thread).  We shift the rolling buffer left by n samples
+        and append the new block, keeping the buffer at a fixed FRAME_SIZE
+        length that the YIN estimator expects.
+
+        Note: This write is NOT guarded by _lock for performance.  The
+        worker thread reads buffer.copy(), which is atomic enough for
+        numpy contiguous arrays on CPython (GIL), but under a true
+        concurrent runtime a dedicated lock would be needed.
+        """
+        new_samples = indata[:, 0]   # Extract the mono channel.
         n = len(new_samples)
-        # Maintain a rolling analysis window for the YIN pitch detector.
+        # Slide the existing data left to make room at the end.
         self.buffer[:-n] = self.buffer[n:]
+        # Append the fresh samples at the tail.
         self.buffer[-n:] = new_samples
 
     def _run(self, string_index: int):
-        """Dispatch to the active runtime loop and collapse failures to status."""
+        """Dispatch to the active runtime loop and collapse failures to status.
+
+        This is the entry point for the daemon worker thread launched by
+        start().  It wraps the actual loop in a try/except so that any
+        unhandled exception (bad device index, I2C failure, etc.) sets
+        status="error" instead of silently killing the thread.
+        """
         try:
             if self.mock_hardware:
                 self._run_mock(string_index)
             else:
+                # Guard against sounddevice being unavailable at runtime.
                 if sd is None:
                     raise RuntimeError("sounddevice is required for live input modes")
                 self._run_live(string_index)
         except Exception:
-            # Avoid crashing the process; surface an error state instead.
+            # Surface the failure through the API rather than crashing.
             with self._lock:
                 self.status = "error"
         finally:
+            # If the loop exited naturally (not via stop()) and we are
+            # still in "tuning", transition to "done".  This catches
+            # edge cases where _run_live/_run_mock return without
+            # explicitly setting done (e.g. if IN_TUNE_DETECT == 0).
             if not self._stop_event.is_set() and self.status == "tuning":
                 with self._lock:
                     self.status = "done"
 
     def _run_live(self, string_index: int):
-        """Read microphone frames until the target string is stable in tune."""
-        in_tunes = 0
+        """Read microphone frames until the target string is stable in tune.
+
+        Opens a sounddevice InputStream that continuously feeds audio
+        blocks into _audio_callback.  Each iteration of the loop:
+          1. Copies the current analysis buffer (avoids mid-write reads).
+          2. Checks RMS volume to skip silence.
+          3. Runs YIN pitch detection.
+          4. Optionally drives the servo motor toward the target.
+          5. Tracks consecutive in-tune detections with hysteresis.
+        """
+        in_tunes = 0  # Counter for consecutive in-tune frames.
         with sd.InputStream(
             device=self.device_index,
             samplerate=SAMPLE_RATE,
@@ -295,60 +409,99 @@ class TuningSession:
             callback=self._audio_callback,
         ):
             while in_tunes < IN_TUNE_DETECT and not self._stop_event.is_set():
+                # Snapshot the rolling buffer so the callback can keep
+                # writing without corrupting our analysis frame.
                 frame = self.buffer.copy()
+
+                # Compute root-mean-square amplitude to gate silence.
                 rms = np.sqrt(np.mean(frame ** 2))
-                # Ignore near-silent frames so noise does not produce spurious
-                # pitch updates or unnecessary motor movement.
+                # Ignore near-silent frames so background noise does not
+                # produce spurious pitch updates or unnecessary motor
+                # movement.  0.01 RMS is well below any plucked-string
+                # signal but above typical ADC noise floor.
                 if rms > 0.01:
                     freq, conf = yin_pitch(
                         frame, SAMPLE_RATE, LOWER_HZ_BOUND, UPPER_HZ_BOUND
                     )
                     if freq is not None and conf is not None:
+                        # If a motor is attached, nudge the servo toward
+                        # the target frequency using the PID controller.
                         if self.motor is not None:
                             desired = self.target_hz or self.tuning_freqs[string_index]
                             self.motor.control_step(desired, freq)
+
+                        # Compare the detected pitch against the target.
                         note, result = self.tuner.note_tuned(freq, string_index, conf)
                         self._update_detection(freq, conf, note, result)
-                        # Require repeated in-tune detections before declaring
-                        # success so one noisy frame does not finish the session.
+
+                        # Hysteresis: require IN_TUNE_DETECT consecutive
+                        # "in_tune" frames to avoid premature completion
+                        # from a single lucky frame.  An out-of-tune reading
+                        # decrements the counter (min 0) so brief glitches
+                        # reset progress.
                         if result == "in_tune":
                             in_tunes += 1
                         elif in_tunes > 0:
                             in_tunes -= 1
+
+                # Sleep for roughly one hop's worth of real time so we
+                # don't spin-loop faster than new audio arrives.
                 ty.sleep((HOP_SIZE / SAMPLE_RATE) * SLEEP_MULTIPLIER)
-        # Mark completion state if we exited the loop naturally.
+
+        # If the loop exited because we hit IN_TUNE_DETECT (not because
+        # stop() was called), transition to "done".
         with self._lock:
             if not self._stop_event.is_set():
                 self.status = "done"
 
     def _run_mock(self, string_index: int):
-        """Simulate convergence toward target_hz for dev/testing without hardware."""
+        """Simulate convergence toward target_hz for dev/testing without hardware.
+
+        Starts at 70% of the target frequency and approaches it with an
+        exponential step (25% of remaining error per iteration) plus
+        Gaussian noise.  This produces a realistic convergence curve so
+        the frontend can be tested without a guitar or servo.
+        """
         in_tunes = 0
+        # Begin 30% below target to simulate an out-of-tune string.
         simulated_freq = (self.target_hz or 100.0) * 0.7
+
         while in_tunes < IN_TUNE_DETECT and not self._stop_event.is_set():
-            # Nudge toward target with a bit of noise.
+            # Move 25% of the remaining error each step (exponential decay).
             simulated_freq += (self.target_hz - simulated_freq) * 0.25
+            # Add small Gaussian jitter to mimic real ADC noise.
             simulated_freq += np.random.normal(0, 0.3)
-            conf = 0.95
+            conf = 0.95  # Fixed high confidence for mock readings.
             note, result = self.tuner.note_tuned(simulated_freq, string_index, conf)
             self._update_detection(simulated_freq, conf, note, result)
+
+            # Same hysteresis logic as _run_live.
             if result == "in_tune":
                 in_tunes += 1
             elif in_tunes > 0:
                 in_tunes -= 1
+
+            # Short sleep to keep CPU usage low; real timing is irrelevant
+            # in mock mode so 50ms is an arbitrary human-visible cadence.
             ty.sleep(0.05)
+
         with self._lock:
             if not self._stop_event.is_set():
                 self.status = "done"
 
 
-# Convenience factory for legacy callers (kept non-breaking name)
 def create_session(
     mock_hardware: Optional[bool] = None,
     device_index: Optional[int] = None,
     tuning_mode: Optional[str] = None,
 ):
+    """Convenience factory that translates the old mock_hardware flag.
+
+    Retained for backwards compatibility with callers that pass
+    ``mock_hardware=True`` instead of ``tuning_mode="mock"``.
+    """
     requested_mode = tuning_mode
+    # Map the legacy boolean flag to the canonical mode string.
     if requested_mode is None and mock_hardware is True:
         requested_mode = HARDWARE_MODE_MOCK
     return TuningSession(
