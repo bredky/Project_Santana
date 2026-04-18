@@ -1,4 +1,4 @@
-Hardware Build of Materials List
+Hardware Bill of Materials List
 - Electric Guitar
 - ADC Cable
 - Raspberry Pi 5
