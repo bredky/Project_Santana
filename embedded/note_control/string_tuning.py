@@ -339,7 +339,7 @@ class TuningSession:
                 "motor_enabled": self.motor_enabled,
             }
 
-    def _audio_callback(self, indata, frames, time, status):
+    def _audio_callback(self, indata, _frames, _time, _status):
         """Receive a block of audio samples from the sounddevice stream.
 
         Called on the sounddevice C-level callback thread (not the Python

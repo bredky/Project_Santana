@@ -567,7 +567,7 @@ class TuningSessionTest(unittest.TestCase):
         # Simulate receiving 2 new mono samples from sounddevice.
         indata = np.array([[8.0], [9.0]], dtype=np.float32)
 
-        session._audio_callback(indata, frames=2, time=None, status=None)
+        session._audio_callback(indata, _frames=2, _time=None, _status=None)
 
         # Buffer should slide left by 2 and append [8, 9].
         np.testing.assert_array_equal(np.array([3.0, 4.0, 8.0, 9.0]), session.buffer)
