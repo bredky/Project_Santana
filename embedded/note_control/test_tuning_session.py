@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -246,6 +247,178 @@ class TuningSessionTest(unittest.TestCase):
         self.assertTrue(worker.joined)
         self.assertFalse(session.join_lock_state)
         self.assertEqual("idle", session.status)
+
+# test added by Mugdh- tests thread safety of start() and stop() methods
+    def test_concurrent_starts_are_serialized_by_transition_lock(self):
+        """Two threads calling start() must not interleave.
+
+        We verify this by having the first start() block inside its
+        join-gap (where _transition_lock is held) while the second
+        start() attempts to acquire the same lock.  If the lock works,
+        the second caller blocks until the first finishes completely.
+        """
+        session = TuningSession(tuning_mode="listen_only")
+        # Track the order of lifecycle events across threads.
+        call_order = []
+        # A barrier that the first start()'s fake worker join() will
+        # wait on, giving the second thread time to contend.
+        barrier = threading.Barrier(2, timeout=3)
+
+        class SlowJoinThread:
+            """Fake thread whose join() blocks on a barrier."""
+            def __init__(self, label):
+                self.label = label
+
+            def is_alive(self):
+                return True
+
+            def join(self, timeout=None):
+                call_order.append(f"{self.label}_join_enter")
+                # Signal the barrier so the second thread can proceed
+                # and attempt its own start() call.
+                barrier.wait()
+                call_order.append(f"{self.label}_join_exit")
+
+        # Pre-plant a slow-join thread so the first start() has
+        # something to join, creating a gap for the race to occur.
+        session._thread = SlowJoinThread("first")
+
+        # Track which start() call completes last.
+        results = {}
+
+        def do_start(key, hz, idx):
+            """Wrapper that catches exceptions and records completion."""
+            try:
+                with patch.object(string_tuning.threading, "Thread", FakeThread):
+                    session.start(hz, idx)
+                results[key] = session.target_hz
+                call_order.append(f"{key}_done")
+            except Exception as e:
+                results[key] = e
+
+        t1 = threading.Thread(target=do_start, args=("call_1", 110.0, 4))
+        t2 = threading.Thread(target=do_start, args=("call_2", 220.0, 0))
+        t1.start()
+        # Wait at the barrier so we know t1 is inside its join gap
+        # (holding _transition_lock) before launching t2.
+        barrier.wait()
+        t2.start()
+        t1.join(timeout=3)
+        t2.join(timeout=3)
+
+        # call_1 must finish entirely before call_2 begins.
+        self.assertIn("call_1_done", call_order)
+        self.assertIn("call_2_done", call_order)
+        idx_1 = call_order.index("call_1_done")
+        idx_2 = call_order.index("call_2_done")
+        self.assertLess(idx_1, idx_2,
+            "Expected call_1 to complete before call_2, "
+            f"but order was: {call_order}")
+
+    def test_stop_holds_transition_lock_blocking_concurrent_start(self):
+        """A stop() in progress must block a concurrent start().
+
+        This ensures the transition lock is held during stop()'s join
+        gap, so a concurrent start() cannot launch a new worker while
+        the old one is still being torn down.
+        """
+        import threading as _threading
+
+        session = TuningSession(tuning_mode="listen_only")
+        call_order = []
+        barrier = _threading.Barrier(2, timeout=3)
+
+        class SlowJoinThread:
+            """Fake thread whose join() blocks on a barrier.
+
+            After the first join() completes the thread reports itself
+            as dead so the subsequent start() call does not try to
+            join it a second time.
+            """
+            def __init__(self):
+                self._alive = True
+
+            def is_alive(self):
+                return self._alive
+
+            def join(self, timeout=None):
+                call_order.append("stop_join_enter")
+                # Signal the barrier so the test thread can launch
+                # a competing start() while we hold _transition_lock.
+                barrier.wait()
+                call_order.append("stop_join_exit")
+                # Mark as dead so subsequent start() skips join.
+                self._alive = False
+
+        # Pre-plant a worker so stop() will call join().
+        session._thread = SlowJoinThread()
+        session.status = "tuning"
+
+        def do_stop():
+            session.stop()
+            call_order.append("stop_done")
+
+        def do_start():
+            with patch.object(string_tuning.threading, "Thread", FakeThread):
+                session.start(110.0, 4)
+            call_order.append("start_done")
+
+        t_stop = _threading.Thread(target=do_stop)
+        t_start = _threading.Thread(target=do_start)
+        t_stop.start()
+        # Wait for stop() to reach its join gap (holding _transition_lock).
+        barrier.wait()
+        t_start.start()
+        t_stop.join(timeout=3)
+        t_start.join(timeout=3)
+
+        # stop() must finish entirely before start() proceeds.
+        self.assertIn("stop_done", call_order)
+        self.assertIn("start_done", call_order)
+        idx_stop = call_order.index("stop_done")
+        idx_start = call_order.index("start_done")
+        self.assertLess(idx_stop, idx_start,
+            "Expected stop to complete before start, "
+            f"but order was: {call_order}")
+
+    def test_start_holds_transition_lock_during_join_gap(self):
+        """Verify _transition_lock is held (not _lock) during join.
+
+        This is the direct assertion that the transition lock is
+        acquired before the join-gap and not released until after
+        the new worker is launched.
+        """
+        session = TuningSession(tuning_mode="listen_only")
+
+        class JoinChecksTransitionLock:
+            """Fake thread that checks lock state during join()."""
+            def __init__(self, owner):
+                self.owner = owner
+
+            def is_alive(self):
+                return True
+
+            def join(self, timeout=None):
+                # _transition_lock should be held by the caller.
+                self.owner._transition_lock_held = \
+                    self.owner._transition_lock.locked()
+                # _lock should NOT be held (allows worker to write status).
+                self.owner._data_lock_held = \
+                    self.owner._lock.locked()
+
+        session._thread = JoinChecksTransitionLock(session)
+        session._transition_lock_held = None
+        session._data_lock_held = None
+
+        with patch.object(string_tuning.threading, "Thread", FakeThread):
+            session.start(110.0, 4)
+
+        # The transition lock must have been held during the join gap.
+        self.assertTrue(session._transition_lock_held,
+            "_transition_lock was not held during thread join")
+        # The data lock must NOT have been held (deadlock prevention).
+        self.assertFalse(session._data_lock_held,
+            "_lock was unexpectedly held during thread join")
 
     def test_status_exposes_detection_and_mode_fields(self):
         session = TuningSession(tuning_mode="listen_only")

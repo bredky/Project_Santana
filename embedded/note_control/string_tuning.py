@@ -106,6 +106,13 @@ class TuningSession:
         self._thread: Optional[threading.Thread] = None
         self._stop_event = threading.Event()
         self._lock = threading.Lock()
+        # Coarse-grained lock that serializes entire start() and stop()
+        # lifecycle operations.  This prevents a TOCTOU race where two
+        # concurrent callers both capture the same prior worker thread
+        # reference, join it, and then each launch a new worker.
+        # _lock (above) remains the fine-grained data lock used by
+        # get_status(), _update_detection(), and other fast paths.
+        self._transition_lock = threading.Lock()
         self.string_index: Optional[int] = None
 
     def _resolve_requested_mode(self, tuning_mode: Optional[str]) -> str:
@@ -176,53 +183,65 @@ class TuningSession:
         """Start a worker for the requested string, replacing any prior worker."""
         if string_index < 0 or string_index >= len(self.tuning_notes):
             raise ValueError("string_index out of range (expected 0-5)")
-        prior_thread = None
-        with self._lock:
-            # Stop any existing session first.
-            if self._thread and self._thread.is_alive():
-                self._stop_event.set()
-                prior_thread = self._thread
+        # Acquire the transition lock for the entire start lifecycle.
+        # This guarantees that only one start() or stop() can be in
+        # progress at a time, closing the TOCTOU window between the
+        # "signal old worker" and "launch new worker" steps.
+        with self._transition_lock:
+            prior_thread = None
+            with self._lock:
+                # Stop any existing session first.
+                if self._thread and self._thread.is_alive():
+                    self._stop_event.set()
+                    prior_thread = self._thread
 
-        if prior_thread is not None:
-            prior_thread.join(timeout=1.0)
+            # Join outside _lock so the worker can still acquire _lock
+            # to write its final status before terminating.
+            if prior_thread is not None:
+                prior_thread.join(timeout=1.0)
 
-        with self._lock:
-            self._stop_event.clear()
-            self.target_hz = target_hz
-            self.string_index = string_index
-            self.current_hz = None
-            self.confidence = None
-            self.detected_note = None
-            self.tuning_result = None
-            # Refresh the tuner with the requested target for this string to
-            # keep tolerance math aligned with the target_hz provided by the API.
-            updated_freqs = list(self.tuning_freqs)
-            if 0 <= string_index < len(updated_freqs):
-                updated_freqs[string_index] = target_hz
-                self.tuning_freqs = updated_freqs
-                self.tuner = FreqToNote(self.tuning_notes, updated_freqs)
-            self.status = "tuning"
-            self._thread = threading.Thread(
-                target=self._run, args=(string_index,), daemon=True
-            )
-            self._thread.start()
+            with self._lock:
+                self._stop_event.clear()
+                self.target_hz = target_hz
+                self.string_index = string_index
+                self.current_hz = None
+                self.confidence = None
+                self.detected_note = None
+                self.tuning_result = None
+                # Refresh the tuner with the requested target for this string to
+                # keep tolerance math aligned with the target_hz provided by the API.
+                updated_freqs = list(self.tuning_freqs)
+                if 0 <= string_index < len(updated_freqs):
+                    updated_freqs[string_index] = target_hz
+                    self.tuning_freqs = updated_freqs
+                    self.tuner = FreqToNote(self.tuning_notes, updated_freqs)
+                self.status = "tuning"
+                self._thread = threading.Thread(
+                    target=self._run, args=(string_index,), daemon=True
+                )
+                self._thread.start()
 
     def stop(self):
         """Stop the worker and clear transient detection state."""
-        worker = None
-        with self._lock:
-            self._stop_event.set()
-            if self._thread and self._thread.is_alive():
-                worker = self._thread
+        # Acquire the transition lock so a concurrent start() cannot
+        # interleave between our "signal stop" and "reset state" steps.
+        with self._transition_lock:
+            worker = None
+            with self._lock:
+                self._stop_event.set()
+                if self._thread and self._thread.is_alive():
+                    worker = self._thread
 
-        if worker is not None:
-            worker.join(timeout=1.0)
+            # Join outside _lock so the worker can still write its
+            # final status update before it exits.
+            if worker is not None:
+                worker.join(timeout=1.0)
 
-        with self._lock:
-            self.status = "idle"
-            self.string_index = None
-            self.detected_note = None
-            self.tuning_result = None
+            with self._lock:
+                self.status = "idle"
+                self.string_index = None
+                self.detected_note = None
+                self.tuning_result = None
 
     def get_status(self):
         """Return the API-facing snapshot of the current session state."""
