@@ -193,3 +193,20 @@ git restore --staged .venv
 2. Start FastAPI on `127.0.0.1:8001`
 3. Start Spring Boot on `127.0.0.1:8081`
 4. Test `/status`, then `/api/tuning/state`, then `/api/tuning/start`
+
+
+PYTHONPATH=. \
+AUDIO_DEVICE_INDEX=0 \
+SERVO_GPIO_PIN=18 \
+uvicorn embedded.core.api:app --host 127.0.0.1 --port 8001
+
+
+PYTHONPATH=. \
+AUDIO_DEVICE_INDEX=0 \
+SERVO_GPIO_PIN=18 \
+PID_KP=0.5 \
+PID_KI=0.1 \
+PID_KD=0.05 \
+uvicorn embedded.core.api:app --host 127.0.0.1 --port 8001
+
+
