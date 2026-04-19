@@ -46,6 +46,7 @@ MOCK_HARDWARE=true uvicorn embedded.core.api:app --reload --port 8001
 - **`MOCK_HARDWARE=true`** — Simulates tuning without real audio/motor hardware. Use this on any dev machine that isn't the Raspberry Pi. Omit this when running on the Pi with a real microphone and servo.
 - **`MOCK_MOTOR=true`** — Uses the real audio/ADC input path but skips servo control. This is the manual-tuner mode: the webpage still shows live Hz and flat/sharp/in-tune status while the user tunes by hand.
 - **`--port 8001`** — Must match `core.base-url` in `application.properties`.
+- `uvicorn` stays in the foreground while the API is running. If startup succeeds, the terminal will remain busy until you stop it with `Ctrl-C`.
 
 #### Selecting an Audio Device (Raspberry Pi / real hardware)
 

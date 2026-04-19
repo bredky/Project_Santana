@@ -44,8 +44,9 @@ PYTHONPATH=. MOCK_HARDWARE=true uvicorn embedded.core.api:app --host 127.0.0.1 -
 Notes:
 
 - Run this from the repo root, not from `~`
-- `MOCK_HARDWARE=true` avoids requiring the guitar/servo/audio hardware
-- `MOCK_MOTOR=true` keeps live audio pitch detection but disables servo control for manual tuning
+- `MOCK_HARDWARE=true` is the safest local-dev mode. It avoids requiring guitar, microphone, or servo hardware.
+- `MOCK_MOTOR=true` is different: it disables the servo, but it still uses the live audio path for manual tuning.
+- `uvicorn` is a foreground server process, so this terminal should stay occupied until you stop it with `Ctrl-C`.
 - Keep this terminal open while testing
 
 FastAPI sanity check:
