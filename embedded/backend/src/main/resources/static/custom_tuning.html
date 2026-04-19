@@ -10,134 +10,266 @@
     -->
 </head>
 <body>
-    <!-- container for dynamically generated dropdowns -->
-    <div id="tuning-container"></div>    
+    <select id="preset-dropdown"></select>
+
+    <!-- preset name input -->
+    <input id="preset-name" placeholder="Preset name" />
+
+    <!-- container for tuning dropdowns -->
+    <div id="tuning-container">
+        
+        <!-- string 6 contaienr -->
+        <div class="string-container">
+            <label>String 6</label>
+            <select>
+                <option>D2</option>
+                <option>D#2</option>
+                <option selected>E2</option>
+                <option>F2</option>
+                <option>F#2</option>
+            </select>
+        </div>
+
+        <!-- string 5 contaienr -->
+        <div class="string-container">
+            <label>String 5</label>
+            <select>
+                <option>G2</option>
+                <option>G#2</option>
+                <option selected>A2</option>
+                <option>A#2</option>
+                <option>B2</option>
+            </select>
+        </div>
+
+        <!-- string 4 container -->
+        <div class="string-container">
+            <label>String 4</label>
+            <select>
+                <option>C3</option>
+                <option>C#3</option>
+                <option selected>D3</option>
+                <option>D#3</option>
+                <option>E3</option>
+            </select>
+        </div>
+
+        <!-- string 3 container -->
+        <div class="string-container">
+            <label>String 3</label>
+            <select>
+                <option>F3</option>
+                <option>F#3</option>
+                <option selected>G3</option>
+                <option>G#3</option>
+                <option>A3</option>
+            </select>
+        </div>
+
+        <!-- string 2 container -->
+        <div class="string-container">
+            <label>String 2</label>
+            <select>
+                <option>A3</option>
+                <option>A#3</option>
+                <option selected>B3</option>
+                <option>C4</option>
+                <option>C#4</option>
+            </select>
+        </div>
+
+        <!-- string 1 container-->
+        <div class="string-container">
+            <label>String 1</label>
+            <select>
+                <option>C#4</option>
+                <option>D4</option>
+                <option selected>E4</option>
+                <option>F4</option>
+                <option>F#4</option>
+            </select>
+        </div>
+    </div>
+
 
     <!-- save tuning button -->
-    <button onclick="saveTuning()">Save tuning</button>
+    <button onclick="submitPreset()">Save tuning</button>
+
+    <!-- delete tuning button -->
+    <button onclick="deletePreset()">Delete Selected Preset</button>
 
     <script>
 
         /**
-         * standard tuning (strign 6 -> 1) 
+         * standard tuning strings (string 0 -> 5) 
          */
-        const standardTuning = ["E2", "A2", "D3", "G3", "B3", "E4"];
+        const standardTuningNotes = ["E4", "B3", "G3", "D3", "A2", "E2"];
 
-        /** 
-         * chromatic scale (all 12 tones)
-         */
-        const notes = ["C", "C#", "D", "D#", "E", "F", 
-                        "F#", "G", "G#", "A", "A#", "B"];
-        
         /**
-         * Convert note to a frequency (ie "E2" -> 82.41)
-         * 
-         * This function implements the fomula: 
-         * f = 440 * 2^((n-69/12))
-         * where n = MIDI note number
+         * standard tuning string frequencies (string 0 -> 5)
+         */
+        const standardTuningFreqs = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41];
+
+        /**
+         * Map note name -> semitone index
+         */
+        const noteOrder = ["C", "C#", "D", "D#", "E", "F",
+                        "F#", "G", "G#", "A", "A#", "B"];
+
+        const existingPresetNames = new Set(); // should be updated when presets load
+
+        /**
+         * convert note name (ie 'E2') to frequency using A4 = 440 hz
          */
         function noteToFrequency(note) {
             const match = note.match(/^([A-G]#?)(\d)$/);
-            if (!match) return null;
+            const pitch = match[1];
+            const octave = parseInt(match[2]);
 
-            let[_, pitch, octave] = match;
-            octave = parseInt(octave);
+            const semitoneIndex = noteOrder.indexOf(pitch);
+            const midiNumber = (octave + 1) * 12 + semitoneIndex;
 
-            const noteIndex = notes.indexOf(pitch);
-            const midiNumber = noteIndex + (octave + 1) * 12;
+            // A4 = MIDI 69
+            return 440 * Math.pow(2, (midiNumber - 69) / 12);
+        }
 
-            const frequency = 440 * Math.pow(2, (midiNumber - 69) / 12);
-            return parseFloat(frequency.toFixed(2)); // rounded
+        /** 
+         * load presets from backend on page load
+         */
+        async function loadPreset() {
+            try {
+                const res = await fetch("/api/presets");
+                const presets = await res.json();
+
+                const dropdown = document.getElementById("preset-dropdown");
+
+                presets.forEach(p => {
+                    const option = document.createElement("option");
+                    option.value = p.id;
+                    option.textContent = p.name;
+
+                    dropdown.appendChild(option);
+                    existingPresetNames.add(p.name);
+                });
+            } catch (error) {
+                console.error("Failed to load presets", error);
+            }
         }
 
         /**
-         * generate note options
+         * save tuning, export notes and frequencies
          */
-        function generateVariants(note, stepsDown = 4) {
-            const match = note.match(/^([A-G]#?)(\d)$/);
-            if (!match) return [note];
+        async function submitPreset() {
+            const name = document.getElementById("preset-name").value.trim();
+            const selects = document.querySelectorAll("#tuning-container select");
 
-            let [_, pitch, octave] = match;
-            octave = parseInt(octave);
+            const freqs = [];
 
-            let index = notes.indexOf(pitch);
-            let result = [];
+            for (let i = selects.length - 1; i >= 0; i--) {
+                const note = selects[i].value;
+                const freq = Number(noteToFrequency(note).toFixed(2));
+                freqs.push(freq);
+            }
 
-            for (let i = 0; i < stepsDown; i++) {
-                let newIndex = index - i;
-                let newOctave = octave;
+            // validation BEFORE request
+            const error = validatePreset(name, freqs);
+            if (error) {
+                alert(error);
+                return;
+            }
 
-                if (newIndex < 0) {
-                    newIndex += 12;
-                    newOctave -= 1;
+            try {
+                const res = await fetch("/api/presets", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        frequencies: freqs
+                    })
+                });
+
+                if (!res.ok) {
+                    throw new Error("Failed to save preset");
                 }
 
-                result.push(notes[newIndex] + newOctave);
-            }
+                const savedPreset = await res.json();
 
-            return result;
+                addPresetToDropdown(savedPreset);
+
+            } catch (err) {
+                console.error(err);
+                alert("Error saving preset");
+            }
         }
 
         /**
-         * Dynamically create dropdowns for each string
+         * Validate preset input
          */
-        const container = document.getElementById("tuning-container");
+        function validatePreset(name, freqs) {
+            if (!name) {
+                return "Name is required";
+            }
 
-        standardTuning.forEach((note, idx) => {
-            const stringNumber = 6 - idx;
+            if (existingPresetNames.has(name)) {
+                return "Preset name already exists";
+            }
 
-            const select = document.createElement("select");
-            select.id = "string" + stringNumber;
-            select.className = "string-select";
+            for (let f of freqs) {
+                if (f < 60 || f > 400) {
+                    return "Frequency " + f + " Hz is out of range (60-400 Hz)";
+                }
+            }
 
-            const variants = generateVariants(note, 4);
-
-            variants.forEach(n => {
-                const option = document.createElement("option");
-
-                const freq = noteToFrequency(n);
-
-                option.value = freq; // store freq
-                option.textContent = `${n} (${freq} Hz)`; // show both
-                if (n === note) option.selected = true;
-
-                select.appendChild(option);
-            });
-            container.appendChild(select);
-        });
+            return null;
+        }
 
         /**
-         * collect tuning data
-         * 
-         * return note labels and frequencies
+         * Dynamically adds new preset to dropdown without refresh
          */
-        function saveTuning() {
-            const tuning = [];
+        function addPresetToDropdown(preset) {
+            const dropdown = document.getElementById("preset-dropdown");
 
-            for (let i = 6; i >= 1; i--) {
-                const select = document.getElementById("string" + i);
+            const option = document.createElement("option");
+            option.value = preset.id;
+            option.textContent = preset.name;
 
-                const selectedOption = select.options[select.selectedIndex];
+            dropdown.appendChild(option);
+            dropdown.value = preset.id;
 
-                tuning.push({
-                    note: selectedOption.textContent,
-                    frequency: parseFloat(select.value)
+            existingPresetNames.add(preset.name);
+        }
+
+        async function deletePreset() {
+            const dropdown = document.getElementById("preset-dropdown");
+            const id = dropdown.value;
+
+            if (!id) return;
+            if (!confirm("Delete this preset?")) return;
+
+            try {
+                const res = await fetch(`/api/presets/${id}`, {
+                    method: "DELETE"
                 });
+
+                if (!res.ok) {
+                    throw new Error("Cannot delete preset");
+                }
+
+                // remove from dropdown and name set
+                const removed = dropdown.querySelector(`option[value="${id}"]`);
+                const removedName = removed.textContent;
+                removed.remove();
+                existingPresetNames.delete(removedName);
+            } catch (error) {
+                console.error(error);
+                alert("Error deleting preset");
             }
-
-            console.log("Saved tuning: ", tuning);
-
-            alert(tuning.map(t => t.note).join("\n"));
-
-            /*
-                Example output format
-                [
-                    { note: "E2 (82.41 Hz)", frequency: 82.41 },
-                     ...
-                ]
-            */
         }
-
+        
+        // load presets with page load
+        window.onload = loadPreset;
     </script>
 
 </body>

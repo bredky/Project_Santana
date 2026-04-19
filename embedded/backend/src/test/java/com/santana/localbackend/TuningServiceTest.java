@@ -31,7 +31,7 @@ class TuningServiceTest {
         when(restTemplate.getForObject(
                 "http://localhost:8001/status",
                 CoreTuningStatus.class
-        )).thenReturn(new CoreTuningStatus("idle", null, null, null, null));
+        )).thenReturn(new CoreTuningStatus("idle", null, null, null, null, null, null, null, null));
 
         TuningState state = service.getState();
         assertEquals(Status.IDLE, state.getStatus());
@@ -83,7 +83,7 @@ class TuningServiceTest {
         when(restTemplate.getForObject(
                 "http://localhost:8001/status",
                 CoreTuningStatus.class
-        )).thenReturn(new CoreTuningStatus("tuning", 109.7, 110.0, 0.96, 1));
+        )).thenReturn(new CoreTuningStatus("tuning", 109.7, 110.0, 0.96, 1, "A", "flat", "listen_only", false));
 
         service.start(110.0, 1, "A", "E Standard");
         TuningState current = service.getState();
@@ -92,6 +92,10 @@ class TuningServiceTest {
         assertEquals(110.0, current.getTargetHz(), 0.001);
         assertEquals(109.7, current.getCurrentHz(), 0.001);
         assertEquals(0.96, current.getConfidence(), 0.001);
+        assertEquals("A", current.getDetectedNote());
+        assertEquals("flat", current.getTuningResult());
+        assertEquals("listen_only", current.getHardwareMode());
+        assertFalse(current.getMotorEnabled());
     }
 
     @Test
@@ -122,7 +126,7 @@ class TuningServiceTest {
         when(restTemplate.getForObject(
                 "http://localhost:8001/status",
                 CoreTuningStatus.class
-        )).thenReturn(new CoreTuningStatus("idle", null, null, null, null));
+        )).thenReturn(new CoreTuningStatus("idle", null, null, null, null, null, null, null, null));
 
         service.start(110.0, 1, "A", "E Standard");
         service.stop();
@@ -148,11 +152,11 @@ class TuningServiceTest {
                 "http://localhost:8001/status",
                 CoreTuningStatus.class
         )).thenReturn(
-                new CoreTuningStatus("tuning", 109.8, 110.0, 0.95, 1),
-                new CoreTuningStatus("idle", null, null, null, null),
-                new CoreTuningStatus("tuning", 82.3, 82.41, 0.94, 0),
-                new CoreTuningStatus("tuning", 82.4, 82.41, 0.96, 0),
-                new CoreTuningStatus("idle", null, null, null, null)
+                new CoreTuningStatus("tuning", 109.8, 110.0, 0.95, 1, "A", "flat", "motor", true),
+                new CoreTuningStatus("idle", null, null, null, null, null, null, null, null),
+                new CoreTuningStatus("tuning", 82.3, 82.41, 0.94, 0, "E2", "flat", "listen_only", false),
+                new CoreTuningStatus("tuning", 82.4, 82.41, 0.96, 0, "E2", "in_tune", "listen_only", false),
+                new CoreTuningStatus("idle", null, null, null, null, null, null, null, null)
         );
 
         service.start(110.0, 1, "A", "E Standard");
@@ -176,7 +180,7 @@ class TuningServiceTest {
         when(restTemplate.getForObject(
                 "http://localhost:8001/status",
                 CoreTuningStatus.class
-        )).thenReturn(new CoreTuningStatus("tuning", 82.3, 82.41, 0.95, 0));
+        )).thenReturn(new CoreTuningStatus("tuning", 82.3, 82.41, 0.95, 0, "E2", "flat", "listen_only", false));
 
         service.start(110.0, 1, "A", "E Standard");
         service.start(82.41, 0, "E2", "Drop D");
@@ -208,13 +212,32 @@ class TuningServiceTest {
         when(restTemplate.getForObject(
                 "http://localhost:8001/status",
                 CoreTuningStatus.class
-        )).thenReturn(new CoreTuningStatus("done", 110.02, 110.0, 0.99, 1));
+        )).thenReturn(new CoreTuningStatus("done", 110.02, 110.0, 0.99, 1, "A", "in_tune", "listen_only", false));
 
         service.start(110.0, 1, "A", "E Standard");
         TuningState current = service.getState();
 
         assertEquals(Status.IDLE, current.getStatus());
-        assertEquals("Tuning complete for A (E Standard)", current.getMessage());
+        assertEquals("A is in tune (E Standard)", current.getMessage());
         assertEquals(110.02, current.getCurrentHz(), 0.001);
+    }
+
+    @Test
+    void getState_mapsListenOnlyModeToMonitoringMessage() {
+        when(restTemplate.postForEntity(anyString(), any(), eq(Void.class)))
+                .thenReturn(ResponseEntity.ok().build());
+        when(restTemplate.getForObject(
+                "http://localhost:8001/status",
+                CoreTuningStatus.class
+        )).thenReturn(new CoreTuningStatus("tuning", 146.5, 146.83, 0.91, 2, "D", "sharp", "listen_only", false));
+
+        service.start(146.83, 2, "D", "E Standard");
+        TuningState current = service.getState();
+
+        assertEquals(Status.ACTIVE, current.getStatus());
+        assertEquals("Monitoring D at 146.8 Hz (E Standard)", current.getMessage());
+        assertEquals("sharp", current.getTuningResult());
+        assertEquals("listen_only", current.getHardwareMode());
+        assertFalse(current.getMotorEnabled());
     }
 }

@@ -1,12 +1,7 @@
 # Gradle / build outputs (do not track)
 .gradle/
-build/classes
-build/tmp
-build/resources
-build/generated
-build/resolvedMainClassName
-build/reports
-build/test-results
+build/
+build/tests/
 bin/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/

@@ -1,0 +1,11 @@
+Hardware Bill of Materials List
+- Electric Guitar
+- ADC Cable
+- Raspberry Pi 5
+- Servo Motor (https://www.amazon.com/DIYmall-TD-8825MG-Continuous-Angle-uncontrollable-500-2500usec/dp/B0DBY4JD7T/ref=sr_1_38?crid=2DPQ2TQGHB4HZ&dib=eyJ2IjoiMSJ9._VqMEtHgKVJd0v7HpW67PtuVTWSPQHRokfoZexq0Ya8A2r4nYQPSqNMZkSfIwhXGXQIpg5u-t7E_92_aCNP3APdHpYJwzzNSxzlZpnXz_EmO6dLvn7wyYtRVym-5BFpppXh35aEkdIZKSwN2vqmbI4yfeIGXQjVjk8M0IYzwkxH18nfuvfN5x6gLVRTB6qqj0f7GKshXCvlvghHI6i5CoCxEyXHAiSzrA2-fMtZB2k2WjUnABNUUi0fC12St8IgSiU9CNJ6_1G5-hlbRRFy2hMWfPukQRqM481-l2IbN9Sk.-ShZFbUTlf2Sm4IVbN55b93bOfDfdxia0jMIs1I4Pas&dib_tag=se&keywords=servo+motor+25+kg+cm&qid=1776283294&sprefix=servo+motor+25+kg+cm%2Caps%2C217&sr=8-38)
+- Servo Motor output shaft coupler (https://www.amazon.com/dp/B0DJ6HYQZC?ref=ppx_yo2ov_dt_b_fed_asin_title&th=1)
+- Voltage supply (https://www.amazon.com/dp/B07NKZCWT1?ref=ppx_yo2ov_dt_b_fed_asin_title)
+- Drill bit -- tuning peg adapter
+- Jumper wires 
+- Breadboard
+- Computer (Web portal)

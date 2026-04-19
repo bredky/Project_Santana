@@ -54,6 +54,10 @@ class TuningStateTest {
         state.setStringLabel("E4");
         state.setPresetName("Drop D");
         state.setMessage("Error occurred");
+        state.setDetectedNote("E4");
+        state.setTuningResult("sharp");
+        state.setHardwareMode("listen_only");
+        state.setMotorEnabled(false);
 
         assertEquals(Status.ERROR, state.getStatus());
         assertEquals(329.63, state.getTargetHz(), 0.001);
@@ -61,6 +65,10 @@ class TuningStateTest {
         assertEquals("E4", state.getStringLabel());
         assertEquals("Drop D", state.getPresetName());
         assertEquals("Error occurred", state.getMessage());
+        assertEquals("E4", state.getDetectedNote());
+        assertEquals("sharp", state.getTuningResult());
+        assertEquals("listen_only", state.getHardwareMode());
+        assertFalse(state.getMotorEnabled());
     }
 
     @Test

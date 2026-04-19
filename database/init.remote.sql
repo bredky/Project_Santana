@@ -17,6 +17,15 @@ CREATE TABLE IF NOT EXISTS preset (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Registered users for marketplace / auth
+CREATE TABLE IF NOT EXISTS users (
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username      VARCHAR(64)  NOT NULL UNIQUE,
+    email         VARCHAR(128) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Logs pushed from the Pi to the cloud via /api/logs/sync
 CREATE TABLE IF NOT EXISTS device_log (
     id         BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -35,6 +44,15 @@ CREATE TABLE IF NOT EXISTS skeleton_log (
     synced     BOOLEAN      DEFAULT FALSE,
     created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     synced_at  TIMESTAMP    NULL
+);
+
+-- Device IP registration (Pi announces its IP on boot)
+CREATE TABLE IF NOT EXISTS device_info (
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hostname      VARCHAR(64)  NOT NULL UNIQUE,
+    ip            VARCHAR(45)  NOT NULL,
+    port          INT          NOT NULL DEFAULT 8081,
+    registered_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- Seed Data: Standard tuning presets
