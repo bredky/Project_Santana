@@ -1,12 +1,12 @@
 import sounddevice as sd
 import numpy as np
 import time as ty
-from embedded.note_control.yin_pitch import yin_pitch 
+from yin_pitch import yin_pitch 
 
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096
 HOP_SIZE = 1024
-DEVICE_INDEX = 1
+DEVICE_INDEX = 0
 
 buffer = np.zeros(FRAME_SIZE)
 recent_freqs = []

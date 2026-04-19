@@ -19,6 +19,8 @@ fi
 # ── Configurable defaults ────────────────────────────────────────────────────
 CORE_PORT="${CORE_PORT:-8001}"
 BACKEND_PORT="${BACKEND_PORT:-8081}"
+AUDIO_DEVICE_INDEX="${AUDIO_DEVICE_INDEX:-0}"
+SERVO_GPIO_PIN="${SERVO_GPIO_PIN:-24}"
 DB_PASSWORD="${DB_PASSWORD:-santana}"
 DB_WAIT_TIMEOUT="${DB_WAIT_TIMEOUT:-60}"
 CORE_WAIT_TIMEOUT="${CORE_WAIT_TIMEOUT:-30}"
@@ -105,7 +107,8 @@ else
     log "Activated venv at $VENV_DIR."
 
     log "Starting Python Core on port $CORE_PORT…"
-    uvicorn embedded.core.api:app --host 0.0.0.0 --port "$CORE_PORT" &
+    PYTHONPATH="${PYTHONPATH:-.}" AUDIO_DEVICE_INDEX="$AUDIO_DEVICE_INDEX" SERVO_GPIO_PIN="$SERVO_GPIO_PIN" \
+        uvicorn embedded.core.api:app --host 0.0.0.0 --port "$CORE_PORT" &
     UVICORN_PID=$!
     log "Python Core started (PID $UVICORN_PID)."
 fi
