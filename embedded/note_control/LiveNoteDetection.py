@@ -8,7 +8,7 @@ from embedded.note_control.FreqToNote import FreqToNote
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096
 HOP_SIZE = 1024
-DEVICE_INDEX = 3
+DEVICE_INDEX = 0
 
 SLEEP_MULTIPLIER = 5.0
 
