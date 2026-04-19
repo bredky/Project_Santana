@@ -1,6 +1,7 @@
 """Service wrapper around the TuningSession for API consumption."""
 
 import threading
+
 from embedded.note_control.string_tuning import TuningSession, create_session
 
 
@@ -24,4 +25,3 @@ class TunerService:
 
 # Singleton instance used by FastAPI routes
 tuner_service = TunerService()
-
