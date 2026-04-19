@@ -159,12 +159,17 @@
 </div>
 
 <!-- ___________Custom_Tuning_Page_____________________________-->
-<div if="customPage">
+<div id="customPage" class="page">
     <!-- container for dynamically generated dropdowns -->
-    <div id="tuning-container"></div>    
+     <div class="tuner-wrap">
 
-    <!-- save tuning button -->
-    <button onclick="saveTuning()">Save tuning</button>
+        <div id="tuning-container" class="preset-row"></div>    
+
+        <div class="action-row">
+            <button class="btn btn-tune" onclick="saveTuning()">Save Tuning</button>
+        </div>
+
+    </div>
 </div>
 
 <script>
