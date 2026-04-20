@@ -165,7 +165,7 @@ DB_PASSWORD=santana
 
 # ── Remote backend ───────────────────────────────────────────────────────
 # URL of the remote VM running the cloud backend (used by log sync + IP registration)
-REMOTE_BASE_URL=http://localhost:8080
+REMOTE_BASE_URL=http://128.105.37.145:8080
 
 # ── SSH tunnel (IP registration) ────────────────────────────────────────
 # Used by santana-register-ip.sh to open a transient tunnel and POST the Pi's IP.
