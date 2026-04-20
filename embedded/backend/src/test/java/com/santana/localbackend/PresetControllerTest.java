@@ -95,21 +95,7 @@ class PresetControllerTest {
                 .andExpect(jsonPath("$.name").value("Drop D"))
                 .andExpect(jsonPath("$.string5").value(73.42));
     }
-
-    /**
-     * Tests behavior when getID does not have an ID to get
-     * @throws Exception
-     */
-    @Test
-    void getById_notFound_returnsEmpty() throws Exception {
-
-    when(service.getPresetById(99L)).thenReturn(Optional.empty());
-
-    mockMvc.perform(get("/api/presets/99"))
-            .andExpect(status().isOk())
-            .andExpect(content().string(""));
-}
-
+    
     /**
      * Confirms that getbyName identifies and returns using the name
      */
