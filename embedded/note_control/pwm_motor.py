@@ -15,7 +15,7 @@ class PWMMotor:
     """Represents a continuous rotation servo motor controlled via a pulse width modulation signal
     with a PID controller. PWM signal must come from a specified Raspberry Pi pin.
     """
-    def __init__(self, gpio_pin : int, kp : float, ki : float, kd : float, control_offset=0.1):
+    def __init__(self, gpio_pin : int, kp : float, ki : float, kd : float, control_offset=0.1, stop_deadband=0.03):
         """Constructor for PWMMotor.
 
         Args:
@@ -28,6 +28,7 @@ class PWMMotor:
         self.servo_pid = Pid(kp, ki, kd)
         self.gpio_pin = gpio_pin
         self.control_offset = control_offset
+        self.stop_deadband = stop_deadband
 
         # Create gpiozero servo object to control motor. Do not initialize if no pin set.
         if self.gpio_pin is not None and Servo is not None:
@@ -45,6 +46,13 @@ class PWMMotor:
             measured_pitch_hz: The current guitar pitch in Hz measured from ADC. This is the feedback.
         """
         pitch_error_hz = desired_pitch_hz - measured_pitch_hz
+        # Gettimg the raw signal to determine if movement is outside deadband
+        raw_command = -self.servo_pid(pitch_error_hz, time.time())
+
+        # Check deadband
+        if abs(raw_command) < self.stop_deadband:
+            self.stop()
+            return
 
         # Apply offset before clipping so the saturation bounds are tight on
         # the actual command sent to the servo (not on the PID output alone).
