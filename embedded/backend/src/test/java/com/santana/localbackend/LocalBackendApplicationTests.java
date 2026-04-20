@@ -8,6 +8,9 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 class LocalBackendApplicationTests {
 
+	/**
+	 * Calls other tests
+	 */
 	@Test
 	void contextLoads() {
 	}
