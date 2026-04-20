@@ -84,16 +84,19 @@ python-test-job:
   before_script:
     - pip install -r embedded/core/requirements.txt
     - pip install -r embedded/note_control/requirements.txt
+    - pip install pytest
   script:
     - python3 -m embedded.note_control.run_control_test 2>&1 | tee control_results.log
     - python3 -m embedded.note_control.yin_test 2>&1 | tee yin_results.log
     - python3 -m embedded.note_control.FreqToNote_test 2>&1 | tee freqtonote_results.log
+    - python3 -m pytest embedded/note_control/test_tuning_session.py -v 2>&1 | tee tuning_session_results.log
   artifacts:
     when: always
     paths:
       - control_results.log
       - yin_results.log
       - freqtonote_results.log
+      - tuning_session_results.log
 
 # Performs backend unit tests after building the java module.
 java-backend-test-job:
