@@ -286,6 +286,9 @@ Project_11/
 ├── ROLES.md
 ├── SKELETON.md
 ├── STYLE.md
+├── testing.md
+├── logo.png
+├── get-pi-ip.sh
 │
 ├── database/
 │   ├── init.sql
@@ -295,15 +298,23 @@ Project_11/
 │   ├── code_review_guide.md
 │   ├── gl-code-quality-report.md
 │   ├── supplementary_reference.md
+│   ├── BOM.txt
 │   └── Sprint Planning/
 │       ├── SPRINT2_PLAN.md
 │       └── SPRINT2_PLAN2.md
 │
 ├── RESEARCH/
+│   ├── INSTRUCTIONS.md
 │   ├── motor-report.md
 │   ├── motor-library-report.md
+│   ├── motor-torque.md
+│   ├── processors.md
+│   ├── sensors.md
 │   ├── signal-processing-report.md
-│   └── ...
+│   └── servo_motor_attatchment_report.md
+│
+├── TROUBLESHOOTING/
+│   └── santana-troubleshooting-report.docx
 │
 ├── deploy/
 │   ├── santana-setup.sh
@@ -314,40 +325,70 @@ Project_11/
 │   └── santana-register-ip.service
 │
 └── embedded/
+    ├── __init__.py
     ├── docker-compose.yml
     ├── docker-compose.remote.yml
+    ├── init.remote.sql
     │
     ├── core/
+    │   ├── __init__.py
     │   ├── api.py
     │   ├── tuner.py
     │   ├── api.md
     │   └── requirements.txt
     │
     ├── note_control/
+    │   ├── __init__.py
+    │   ├── README.md
     │   ├── yin_pitch.py
+    │   ├── yin_pitch.md
     │   ├── FreqToNote.py
+    │   ├── FreqToNote_test.py
     │   ├── string_tuning.py
+    │   ├── LiveNoteDetection.py
+    │   ├── live_test.py
     │   ├── pid.py
     │   ├── pwm_motor.py
-    │   └── test_*.py
+    │   ├── run_control_test.py
+    │   ├── run_hardware_test.py
+    │   ├── test_tuning_session.py
+    │   ├── yin_test.py
+    │   └── requirements.txt
     │
     ├── backend/
     │   ├── README.md
     │   ├── build.gradle
+    │   ├── settings.gradle
+    │   ├── gradlew
+    │   ├── gradlew.bat
+    │   ├── config/checkstyle/checkstyle.xml
+    │   ├── gradle/wrapper/
     │   └── src/
     │       ├── main/java/com/santana/localbackend/
     │       │   ├── controller/
     │       │   ├── model/
     │       │   ├── repository/
     │       │   └── service/
+    │       ├── main/resources/
+    │       │   ├── application.properties
+    │       │   └── static/
     │       └── test/
     │
     └── remote-backend/
         ├── build.gradle
-        └── src/main/java/com/santana/remotebackend/
-            ├── auth/
-            ├── device/
-            └── logs/
+        ├── settings.gradle
+        ├── gradlew
+        ├── gradlew.bat
+        ├── config/checkstyle/checkstyle.xml
+        ├── gradle/wrapper/
+        └── src/
+            ├── main/java/com/example/demo/
+            ├── main/java/com/santana/remotebackend/
+            │   ├── auth/
+            │   ├── device/
+            │   └── logs/
+            ├── main/resources/
+            └── test/
 ```
 
 **Documentation**
