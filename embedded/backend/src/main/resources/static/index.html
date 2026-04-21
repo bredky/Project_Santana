@@ -161,6 +161,8 @@
 (function () {
     "use strict";
 
+    if (!localStorage.getItem("token")) window.location.href = "/login.html";
+
     // ── Configuration ──────────────────────────────────────────
     const API_BASE = "";
 
