@@ -2,9 +2,9 @@ class Pid:
     """Implements a PID controller.
 
     PID controller is a basic control algorithm with three gains: P (proportional), I (integral), and
-    D (derivative). The control signal is calculated as $u(t) = K_p e(t) + K_i \int e(t) dt + K_d \frac{de(t)}{dt}$
+    D (derivative). The control signal is calculated as $u(t) = K_p e(t) + K_i \\int e(t) dt + K_d \\frac{de(t)}{dt}$
     for error $e(t) = r(t) - y(t)$ where $r(t)$ is a desired value from the feedback sensor and
-    $y(t)$ is the current value from the feedback sensor. $K_p$] is the proportional gain, $K_i$
+    $y(t)$ is the current value from the feedback sensor. $K_p$ is the proportional gain, $K_i$
     is the integral gain, and $K_d$ is the derivative gain.
 
     Note that the $ symbol wrapped around text represents LaTeX typesetting.
@@ -27,6 +27,20 @@ class Pid:
         # Derivative gain.
         self.kd = kd
 
+        # Initialize transient state (previous error/time, integral) via reset()
+        # so the same code path is shared between construction and inter-session
+        # reuse.
+        self.reset()
+
+    def reset(self):
+        """Clear transient PID state so the next step() starts from a clean slate.
+
+        Call this between control sessions. Without it, a multi-second pause
+        between sessions produces a huge `dt` on the first step (inflating the
+        integral and derivative terms) and an integrator that has accumulated
+        error from the previous session can saturate the actuator before the
+        new session has even seen feedback.
+        """
         # Previous error saved for calculating derivative.
         self._previous_error = 0.0
 
@@ -56,7 +70,7 @@ class Pid:
         elapsed_time = time - self._previous_time
 
         # Calculate and update integral.
-        self._integral = self._integral + error * elapsed_time 
+        self._integral = self._integral + error * elapsed_time
 
         # Calculate derivative.
         if elapsed_time == 0:
@@ -69,4 +83,8 @@ class Pid:
         self._previous_time = time
 
         # Calculate and return the control signal.
-        return self.kp * error + self.ki * self._integral + self.kd * derivative
+        p_term = self.kp * error
+        i_term = self.ki * self._integral
+        d_term = self.kd * derivative
+        output = p_term + i_term + d_term
+        return output

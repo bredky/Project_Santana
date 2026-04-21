@@ -48,7 +48,7 @@ except ImportError:
 SAMPLE_RATE = 44100          # CD-quality sample rate expected by YIN.
 FRAME_SIZE = 4096            # Rolling buffer length fed to the YIN estimator.
 HOP_SIZE = 1024              # Samples between successive pitch estimates.
-IN_TUNE_DETECT = 10          # Consecutive in-tune frames needed before "done".
+IN_TUNE_DETECT = 5          # Consecutive in-tune frames needed before "done".
 SLEEP_MULTIPLIER = 1         # Scale factor on the inter-frame sleep duration.
 LOWER_HZ_BOUND = 60          # YIN lower frequency limit (below low-E2 ~82 Hz).
 UPPER_HZ_BOUND = 400         # YIN upper frequency limit (above high-E4 ~330 Hz).
@@ -125,6 +125,7 @@ class TuningSession:
                     # gracefully to listen-only mode.
                     self.motor = None
                     self.motor_enabled = False
+
         if self.motor_enabled:
             self.hardware_mode = HARDWARE_MODE_MOTOR
 
@@ -257,6 +258,7 @@ class TuningSession:
 
     def start(self, target_hz: float, string_index: int):
         """Start a worker for the requested string, replacing any prior worker."""
+
         if string_index < 0 or string_index >= len(self.tuning_notes):
             raise ValueError("string_index out of range (expected 0-5)")
         # Acquire the transition lock for the entire start lifecycle.
@@ -278,6 +280,23 @@ class TuningSession:
 
             with self._lock:
                 self._stop_event.clear()
+
+                # Zero the rolling audio buffer here, AFTER the prior worker
+                # has been joined and its sounddevice callback can no longer
+                # write into self.buffer. Doing this at the top of start()
+                # races the prior session's still-live audio callback and can
+                # leave a half-overwritten buffer for the new YIN call to chew
+                # on, producing a spurious "confident" pitch on the very first
+                # iteration.
+                self.buffer = np.zeros(FRAME_SIZE)
+
+                # Clear stale PID state so a session that follows a long pause
+                # does not see a multi-second `dt` or a saturated integrator
+                # on its first control_step. Guarded because in listen-only
+                # mode self.motor is None.
+                if self.motor is not None:
+                    self.motor.reset()
+
                 self.target_hz = target_hz
                 self.string_index = string_index
                 self.current_hz = None
@@ -293,7 +312,10 @@ class TuningSession:
                     self.tuner = FreqToNote(self.tuning_notes, updated_freqs)
                 self.status = "tuning"
                 self._thread = threading.Thread(
-                    target=self._run, args=(string_index,), daemon=True
+                    target=self._run,
+                    args=(string_index,),
+                    daemon=True,
+                    name=f"tuning-worker-s{string_index}",
                 )
                 self._thread.start()
 
@@ -400,35 +422,41 @@ class TuningSession:
           5. Tracks consecutive in-tune detections with hysteresis.
         """
         in_tunes = 0  # Counter for consecutive in-tune frames.
-        with sd.InputStream(
+        stream_ctx = sd.InputStream(
             device=self.device_index,
             samplerate=SAMPLE_RATE,
             channels=1,
             blocksize=HOP_SIZE,
             dtype="float32",
             callback=self._audio_callback,
-        ):
+        )
+
+        with stream_ctx:
             while in_tunes < IN_TUNE_DETECT and not self._stop_event.is_set():
                 # Snapshot the rolling buffer so the callback can keep
                 # writing without corrupting our analysis frame.
                 frame = self.buffer.copy()
 
                 # Compute root-mean-square amplitude to gate silence.
-                rms = np.sqrt(np.mean(frame ** 2))
+                rms = float(np.sqrt(np.mean(frame ** 2)))
                 # Ignore near-silent frames so background noise does not
                 # produce spurious pitch updates or unnecessary motor
-                # movement.  0.01 RMS is well below any plucked-string
+                # movement.  0.02 RMS is well below any plucked-string
                 # signal but above typical ADC noise floor.
-                if rms > 0.01:
+                if rms > 0.02:
                     freq, conf = yin_pitch(
                         frame, SAMPLE_RATE, LOWER_HZ_BOUND, UPPER_HZ_BOUND
                     )
                     if freq is not None and conf is not None:
                         # If a motor is attached, nudge the servo toward
                         # the target frequency using the PID controller.
-                        if self.motor is not None:
+                        # Confidence-gated so we don't drive the servo on
+                        # noisy / low-confidence pitch estimates.
+                        if self.motor is not None and conf >= 0.75:
                             desired = self.target_hz or self.tuning_freqs[string_index]
                             self.motor.control_step(desired, freq)
+                        else:
+                            self.motor.stop()
 
                         # Compare the detected pitch against the target.
                         note, result = self.tuner.note_tuned(freq, string_index, conf)
@@ -443,6 +471,11 @@ class TuningSession:
                             in_tunes += 1
                         elif in_tunes > 0:
                             in_tunes -= 1
+                else:
+                    # Stop motor if no signal. Guarded because self.motor is
+                    # None in listen-only mode (no servo attached).
+                    if self.motor is not None:
+                        self.motor.stop()
 
                 # Sleep for roughly one hop's worth of real time so we
                 # don't spin-loop faster than new audio arrives.
@@ -453,6 +486,11 @@ class TuningSession:
         with self._lock:
             if not self._stop_event.is_set():
                 self.status = "done"
+
+        # Stop motor on exit. Guarded because self.motor is None in
+        # listen-only mode (no servo attached).
+        if self.motor is not None:
+            self.motor.stop()
 
     def _run_mock(self, string_index: int):
         """Simulate convergence toward target_hz for dev/testing without hardware.

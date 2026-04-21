@@ -2,3 +2,4 @@ gpiozero
 sounddevice
 numpy
 scipy
+lgpio

@@ -2,8 +2,8 @@ import sounddevice as sd
 import numpy as np
 import time as ty
 
-from embedded.note_control.yin_pitch import yin_pitch
-from embedded.note_control.FreqToNote import FreqToNote
+from yin_pitch import yin_pitch
+from FreqToNote import FreqToNote
 
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096
