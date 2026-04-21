@@ -47,7 +47,7 @@ class PWMMotor:
         """
         pitch_error_hz = desired_pitch_hz - measured_pitch_hz
         # Gettimg the raw signal to determine if movement is outside deadband
-        raw_command = -self.servo_pid(pitch_error_hz, time.time())
+        raw_command = -self.servo_pid.step(pitch_error_hz, time.time())
 
         # Check deadband
         if abs(raw_command) < self.stop_deadband:
@@ -56,7 +56,7 @@ class PWMMotor:
 
         # Apply offset before clipping so the saturation bounds are tight on
         # the actual command sent to the servo (not on the PID output alone).
-        pre_clip = -self.servo_pid.step(pitch_error_hz, time.time()) + self.control_offset
+        pre_clip = raw_command + self.control_offset
 
         # Clip to [-0.9, 0.9] (slightly inside [-1, 1] to leave headroom for
         # the gpiozero Servo bounds check).
