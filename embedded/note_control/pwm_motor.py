@@ -15,7 +15,7 @@ class PWMMotor:
     """Represents a continuous rotation servo motor controlled via a pulse width modulation signal
     with a PID controller. PWM signal must come from a specified Raspberry Pi pin.
     """
-    def __init__(self, gpio_pin : int, kp : float, ki : float, kd : float, control_offset=0.1, stop_deadband=0.03):
+    def __init__(self, gpio_pin : int, kp : float, ki : float, kd : float, control_offset=0.1, stop_deadband=0.015):
         """Constructor for PWMMotor.
 
         Args:
@@ -48,7 +48,7 @@ class PWMMotor:
         pitch_error_hz = desired_pitch_hz - measured_pitch_hz
         # Gettimg the raw signal to determine if movement is outside deadband
         raw_command = -self.servo_pid.step(pitch_error_hz, time.time())
-
+        print(raw_command)
         # Check deadband
         if abs(raw_command) < self.stop_deadband:
             self.stop()
