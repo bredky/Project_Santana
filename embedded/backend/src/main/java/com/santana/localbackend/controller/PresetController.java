@@ -51,4 +51,14 @@ public class PresetController {
     public Optional<Preset> getByName(@PathVariable String name) {   //call api/presets/name/[name]
         return presetService.getPresetByName(name);
     }
+
+    /**
+     * Creates a new preset
+     * @param preset the preset object to save
+     * @return the saved preset with its generated id
+     */
+    @PostMapping
+    public Preset createPreset(@RequestBody Preset preset) {
+        return presetService.savePreset(preset);
+    }
 }

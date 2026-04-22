@@ -160,13 +160,18 @@
 
 <!-- ___________Custom_Tuning_Page_____________________________-->
 <div id="customPage" class="page">
-    <!-- container for dynamically generated dropdowns -->
-     <div class="tuner-wrap">
+    <div class="tuner-wrap">
 
-        <div id="tuning-container" class="preset-row"></div>    
+        <div class="preset-row">
+            <input id="customPresetName" type="text" placeholder="Preset name (e.g. Open G)" style="flex:1; padding:8px 12px; border:1px solid #444; border-radius:6px; background:#1e1e2e; color:#fff; font-size:0.95rem;">
+        </div>
+
+        <div id="tuning-container" class="preset-row"></div>
+
+        <div id="customSaveStatus" style="text-align:center; min-height:1.2em; font-size:0.85rem; margin-top:4px;"></div>
 
         <div class="action-row">
-            <button class="btn btn-tune" onclick="saveTuning()">Save Tuning</button>
+            <button id="saveCustomBtn" class="btn btn-tune">Save Tuning</button>
         </div>
 
     </div>
@@ -306,31 +311,55 @@
          * 
          * return note labels and frequencies
          */
-        function saveTuning() {
-            const tuning = [];
+        async function saveTuning() {
+            var nameInput = document.getElementById("customPresetName");
+            var statusEl  = document.getElementById("customSaveStatus");
+            var name = nameInput.value.trim();
 
-            for (let i = 6; i >= 1; i--) {
-                const select = document.getElementById("string" + i);
-
-                const selectedOption = select.options[select.selectedIndex];
-
-                tuning.push({
-                    note: selectedOption.textContent,
-                    frequency: parseFloat(select.value)
-                });
+            if (!name) {
+                statusEl.textContent = "Please enter a preset name.";
+                statusEl.style.color = "#ff6b6b";
+                nameInput.focus();
+                return;
             }
 
-            console.log("Saved tuning: ", tuning);
+            // Collect frequencies from the 6 dropdowns (string6 → string1)
+            var freqs = [];
+            for (var i = 6; i >= 1; i--) {
+                var select = document.getElementById("string" + i);
+                freqs.push(parseFloat(select.value));
+            }
 
-            alert(tuning.map(t => t.note).join("\n"));
+            // Build preset body matching Preset.java field names
+            var body = {
+                name:    name,
+                string5: freqs[0],
+                string4: freqs[1],
+                string3: freqs[2],
+                string2: freqs[3],
+                string1: freqs[4],
+                string0: freqs[5]
+            };
 
-            /*
-                Example output format
-                [
-                    { note: "E2 (82.41 Hz)", frequency: 82.41 },
-                     ...
-                ]
-            */
+            try {
+                statusEl.textContent = "Saving…";
+                statusEl.style.color = "#aaa";
+                await apiPost(ENDPOINTS.presets, body);
+
+                // Reload presets so the new one appears in the Tuner dropdown
+                await loadPresets();
+                populatePresets();
+                renderStringGrid();
+                updateFreqDisplay();
+
+                statusEl.textContent = '"' + name + '" saved!';
+                statusEl.style.color = "#4ecdc4";
+                nameInput.value = "";
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = "Save failed: " + err.message;
+                statusEl.style.color = "#ff6b6b";
+            }
         }
 
     // ── API Layer ──────────────────────────────────────────────
@@ -715,6 +744,7 @@
     $tuneBtn.addEventListener("click", startTuning);
     $stopBtn.addEventListener("click", stopTuning);
     $refreshLogsBtn.addEventListener("click", refreshLogs);
+    document.getElementById("saveCustomBtn").addEventListener("click", saveTuning);
     $showMoreBtn.addEventListener("click", function () {
         var expanded = $logTableContainer.classList.toggle("expanded");
         $showMoreBtn.textContent = expanded ? "Show less \u25B4" : "Show more \u25BE";

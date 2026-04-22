@@ -27,4 +27,8 @@ public class PresetService {
     public Optional<Preset> getPresetByName(String name) {
         return repository.findByName(name);
     }
+
+    public Preset savePreset(Preset preset) {
+        return repository.save(preset);
+    }
 }
