@@ -100,7 +100,7 @@
 <nav class="tab-bar">
     <button class="tab-btn active" data-page="tunerPage">Tuner</button>
     <button class="tab-btn" data-page="logsPage">Logs</button>
-    <button class="tab-btn" data-page="customPage">Create Tuning</button>
+    <button class="tab-btn" data-page="customPage">Custom Tunings</button>
 </nav>
 
 <!-- ── Tuner Page ──────────────────────────────────────── -->
@@ -163,6 +163,12 @@
     <div class="tuner-wrap">
 
         <div class="preset-row">
+            <select id="customPresetSelect" style="flex:1; padding:8px 12px; border:1px solid #444; border-radius:6px; background:#1e1e2e; color:#fff; font-size:0.95rem;">
+                <option value="new">— New Preset —</option>
+            </select>
+        </div>
+
+        <div class="preset-row">
             <input id="customPresetName" type="text" placeholder="Preset name (e.g. Open G)" style="flex:1; padding:8px 12px; border:1px solid #444; border-radius:6px; background:#1e1e2e; color:#fff; font-size:0.95rem;">
         </div>
 
@@ -171,7 +177,8 @@
         <div id="customSaveStatus" style="text-align:center; min-height:1.2em; font-size:0.85rem; margin-top:4px;"></div>
 
         <div class="action-row">
-            <button id="saveCustomBtn" class="btn btn-tune">Save Tuning</button>
+            <button id="saveCustomBtn" class="btn btn-tune">Save</button>
+            <button id="deleteCustomBtn" class="btn btn-stop" style="display:none;">Delete</button>
         </div>
 
     </div>
@@ -219,17 +226,18 @@
     const STRING_LABELS = ["5", "4", "3", "2", "1", "0"];
 
     //Global variable to hold presets.  default presets that appear if nothing loads
+    
     let PRESETS = [
         { name: "E Standard", string5: 82.41, string4: 110.00, string3: 146.83, string2: 196.00, string1: 246.94, string0: 329.63 },
         { name: "Drop D",     string5: 73.42, string4: 110.00, string3: 146.83, string2: 196.00, string1: 246.94, string0: 329.63 },
     ];
 
-    // ── State ──────────────────────────────────────────────────
+    const DEFAULT_PRESET_NAMES = ["E Standard", "Drop D"];
     let selectedPresetIndex = 0;
     let selectedStringIndex = 0;
     let isTuning = false;
     let logsLoaded = false;
-
+    let editingPresetId = null;
 
     // ____Custom Tuning Functions _____________________
 
@@ -306,61 +314,134 @@
             container.appendChild(select);
         });
 
-        /**
-         * collect tuning data
-         * 
-         * return note labels and frequencies
-         */
-        async function saveTuning() {
-            var nameInput = document.getElementById("customPresetName");
-            var statusEl  = document.getElementById("customSaveStatus");
-            var name = nameInput.value.trim();
+    // ── Custom Tuning CRUD ───────────────────────────────────────
 
-            if (!name) {
-                statusEl.textContent = "Please enter a preset name.";
-                statusEl.style.color = "#ff6b6b";
-                nameInput.focus();
-                return;
+    function populateCustomSelect() {
+        var sel = document.getElementById("customPresetSelect");
+        var customs = PRESETS.filter(function (p) {
+            return DEFAULT_PRESET_NAMES.indexOf(p.name) === -1;
+        });
+        sel.innerHTML = '<option value="new">— New Preset —</option>' +
+            customs.map(function (p) {
+                return '<option value="' + p.id + '">' + p.name + '</option>';
+            }).join("");
+    }
+
+    function loadCustomPresetIntoForm(presetId) {
+        var preset = PRESETS.find(function (p) { return p.id === presetId; });
+        if (!preset) return;
+
+        editingPresetId = presetId;
+        document.getElementById("customPresetName").value = preset.name;
+
+        // Set string dropdowns to match preset frequencies
+        var fields = ["string5", "string4", "string3", "string2", "string1", "string0"];
+        for (var i = 0; i < 6; i++) {
+            var select = document.getElementById("string" + (6 - i));
+            var target = preset[fields[i]];
+            var bestIdx = 0, bestDiff = Infinity;
+            for (var j = 0; j < select.options.length; j++) {
+                var diff = Math.abs(parseFloat(select.options[j].value) - target);
+                if (diff < bestDiff) { bestDiff = diff; bestIdx = j; }
             }
-
-            // Collect frequencies from the 6 dropdowns (string6 → string1)
-            var freqs = [];
-            for (var i = 6; i >= 1; i--) {
-                var select = document.getElementById("string" + i);
-                freqs.push(parseFloat(select.value));
-            }
-
-            // Build preset body matching Preset.java field names
-            var body = {
-                name:    name,
-                string5: freqs[0],
-                string4: freqs[1],
-                string3: freqs[2],
-                string2: freqs[3],
-                string1: freqs[4],
-                string0: freqs[5]
-            };
-
-            try {
-                statusEl.textContent = "Saving…";
-                statusEl.style.color = "#aaa";
-                await apiPost(ENDPOINTS.presets, body);
-
-                // Reload presets so the new one appears in the Tuner dropdown
-                await loadPresets();
-                populatePresets();
-                renderStringGrid();
-                updateFreqDisplay();
-
-                statusEl.textContent = '"' + name + '" saved!';
-                statusEl.style.color = "#4ecdc4";
-                nameInput.value = "";
-            } catch (err) {
-                console.error(err);
-                statusEl.textContent = "Save failed: " + err.message;
-                statusEl.style.color = "#ff6b6b";
-            }
+            select.selectedIndex = bestIdx;
         }
+
+        document.getElementById("deleteCustomBtn").style.display = "";
+        document.getElementById("saveCustomBtn").textContent = "Update";
+        document.getElementById("customSaveStatus").textContent = "";
+    }
+
+    function resetCustomForm() {
+        editingPresetId = null;
+        document.getElementById("customPresetName").value = "";
+        document.getElementById("customPresetSelect").value = "new";
+        // Reset dropdowns to standard tuning defaults
+        for (var i = 1; i <= 6; i++) {
+            document.getElementById("string" + i).selectedIndex = 0;
+        }
+        document.getElementById("deleteCustomBtn").style.display = "none";
+        document.getElementById("saveCustomBtn").textContent = "Save";
+        document.getElementById("customSaveStatus").textContent = "";
+    }
+
+    async function saveTuning() {
+        var nameInput = document.getElementById("customPresetName");
+        var statusEl  = document.getElementById("customSaveStatus");
+        var name = nameInput.value.trim();
+
+        if (!name) {
+            statusEl.textContent = "Please enter a preset name.";
+            statusEl.style.color = "#ff6b6b";
+            nameInput.focus();
+            return;
+        }
+
+        var freqs = [];
+        for (var i = 6; i >= 1; i--) {
+            freqs.push(parseFloat(document.getElementById("string" + i).value));
+        }
+
+        var body = {
+            name: name, string5: freqs[0], string4: freqs[1],
+            string3: freqs[2], string2: freqs[3],
+            string1: freqs[4], string0: freqs[5]
+        };
+
+        try {
+            statusEl.textContent = "Saving…";
+            statusEl.style.color = "#aaa";
+
+            if (editingPresetId) {
+                await apiPut(ENDPOINTS.presets + "/" + editingPresetId, body);
+            } else {
+                await apiPost(ENDPOINTS.presets, body);
+            }
+
+            await loadPresets();
+            populatePresets();
+            populateCustomSelect();
+            renderStringGrid();
+            updateFreqDisplay();
+
+            statusEl.textContent = '"' + name + '" ' + (editingPresetId ? 'updated!' : 'saved!');
+            statusEl.style.color = "#4ecdc4";
+
+            if (!editingPresetId) resetCustomForm();
+        } catch (err) {
+            console.error(err);
+            statusEl.textContent = "Save failed: " + err.message;
+            statusEl.style.color = "#ff6b6b";
+        }
+    }
+
+    async function deleteTuning() {
+        if (!editingPresetId) return;
+        var statusEl = document.getElementById("customSaveStatus");
+        var name = document.getElementById("customPresetName").value;
+
+        if (!confirm('Delete preset "' + name + '"?')) return;
+
+        try {
+            statusEl.textContent = "Deleting…";
+            statusEl.style.color = "#aaa";
+            await apiDelete(ENDPOINTS.presets + "/" + editingPresetId);
+
+            await loadPresets();
+            populatePresets();
+            populateCustomSelect();
+            renderStringGrid();
+            updateFreqDisplay();
+            resetCustomForm();
+
+            statusEl.textContent = '"' + name + '" deleted.';
+            statusEl.style.color = "#4ecdc4";
+        } catch (err) {
+            console.error(err);
+            statusEl.textContent = "Delete failed: " + err.message;
+            statusEl.style.color = "#ff6b6b";
+        }
+    }
 
     // ── API Layer ──────────────────────────────────────────────
     
@@ -394,6 +475,27 @@
         });
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
+    }
+
+    async function apiPut(url, body) {
+        const headers = { "Content-Type": "application/json" };
+        const token = localStorage.getItem("token");
+        if (token) headers["Authorization"] = "Bearer " + token;
+        const res = await fetch(url, {
+            method: "PUT",
+            headers: headers,
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    async function apiDelete(url) {
+        const headers = {};
+        const token = localStorage.getItem("token");
+        if (token) headers["Authorization"] = "Bearer " + token;
+        const res = await fetch(url, { method: "DELETE", headers: headers });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
     }
 
     /**
@@ -745,6 +847,14 @@
     $stopBtn.addEventListener("click", stopTuning);
     $refreshLogsBtn.addEventListener("click", refreshLogs);
     document.getElementById("saveCustomBtn").addEventListener("click", saveTuning);
+    document.getElementById("deleteCustomBtn").addEventListener("click", deleteTuning);
+    document.getElementById("customPresetSelect").addEventListener("change", function () {
+        if (this.value === "new") {
+            resetCustomForm();
+        } else {
+            loadCustomPresetIntoForm(parseInt(this.value));
+        }
+    });
     $showMoreBtn.addEventListener("click", function () {
         var expanded = $logTableContainer.classList.toggle("expanded");
         $showMoreBtn.textContent = expanded ? "Show less \u25B4" : "Show more \u25BE";
@@ -757,6 +867,7 @@
     checkConnection();
     loadPresets().then(function () {
         populatePresets();
+        populateCustomSelect();
         renderStringGrid();
         updateFreqDisplay();
     });
