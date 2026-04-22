@@ -100,6 +100,7 @@
 <nav class="tab-bar">
     <button class="tab-btn active" data-page="tunerPage">Tuner</button>
     <button class="tab-btn" data-page="logsPage">Logs</button>
+    <button class="tab-btn" data-page="customPage">Create Tuning</button>
 </nav>
 
 <!-- ── Tuner Page ──────────────────────────────────────── -->
@@ -157,15 +158,47 @@
     </div>
 </div>
 
+<!-- ___________Custom_Tuning_Page_____________________________-->
+<div id="customPage" class="page">
+    <!-- container for dynamically generated dropdowns -->
+     <div class="tuner-wrap">
+
+        <div id="tuning-container" class="preset-row"></div>    
+
+        <div class="action-row">
+            <button class="btn btn-tune" onclick="saveTuning()">Save Tuning</button>
+        </div>
+
+    </div>
+</div>
+
 <script>
 (function () {
     "use strict";
 
     if (!localStorage.getItem("token")) window.location.href = "/login.html";
 
+    // ___Custom_Tuning__________________________________________
+
+    /**
+         * standard tuning (strign 6 -> 1) 
+         */
+        const standardTuning = ["E2", "A2", "D3", "G3", "B3", "E4"];
+        /** 
+         * chromatic scale (all 12 tones)
+         */
+        const notes = ["C", "C#", "D", "D#", "E", "F", 
+                        "F#", "G", "G#", "A", "A#", "B"];
+        /**
+         * Dynamically create dropdowns for each string
+         */
+        const container = document.getElementById("tuning-container");
+        
+
     // ── Configuration ──────────────────────────────────────────
     const API_BASE = "";
 
+    //Backend contact points for http requests
     const ENDPOINTS = {
         skeletonLogs:   API_BASE + "/api/skeleton/logs",
         tuningStart:    API_BASE + "/api/tuning/start",
@@ -174,11 +207,13 @@
 
         presets:        API_BASE + "/api/presets"
     };
+    const TUNING_POLL_INTERVAL_MS = 50;
 
     // ── Preset Data ────────────────────────────────────────────
-    const STRING_KEYS = ["string_e2", "string_a", "string_d", "string_g", "string_b", "string_e4"];
-    const STRING_LABELS = ["E2", "A", "D", "G", "B", "E4"];
+    const STRING_KEYS = ["string5", "string4", "string3", "string2", "string1", "string0"];
+    const STRING_LABELS = ["5", "4", "3", "2", "1", "0"];
 
+    //Global variable to hold presets.  default presets that appear if nothing loads
     let PRESETS = [
         { name: "E Standard", string_e2: 82.41, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
         { name: "Drop D",     string_e2: 73.42, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
@@ -190,7 +225,146 @@
     let isTuning = false;
     let logsLoaded = false;
 
+
+    // ____Custom Tuning Functions _____________________
+
+    /**
+         * Convert note to a frequency (ie "E2" -> 82.41)
+         * 
+         * This function implements the fomula: 
+         * f = 440 * 2^((n-69/12))
+         * where n = MIDI note number
+         */
+        function noteToFrequency(note) {
+            const match = note.match(/^([A-G]#?)(\d)$/);
+            if (!match) return null;
+
+            let[_, pitch, octave] = match;
+            octave = parseInt(octave);
+
+            const noteIndex = notes.indexOf(pitch);
+            const midiNumber = noteIndex + (octave + 1) * 12;
+
+            const frequency = 440 * Math.pow(2, (midiNumber - 69) / 12);
+            return parseFloat(frequency.toFixed(2)); // rounded
+        }
+
+        /**
+         * generate note options
+         */
+        function generateVariants(note, stepsDown = 4) {
+            const match = note.match(/^([A-G]#?)(\d)$/);
+            if (!match) return [note];
+
+            let [_, pitch, octave] = match;
+            octave = parseInt(octave);
+
+            let index = notes.indexOf(pitch);
+            let result = [];
+
+            for (let i = 0; i < stepsDown; i++) {
+                let newIndex = index - i;
+                let newOctave = octave;
+
+                if (newIndex < 0) {
+                    newIndex += 12;
+                    newOctave -= 1;
+                }
+
+                result.push(notes[newIndex] + newOctave);
+            }
+
+            return result;
+        }
+
+
+        standardTuning.forEach((note, idx) => {
+            const stringNumber = 6 - idx;
+
+            const select = document.createElement("select");
+            select.id = "string" + stringNumber;
+            select.className = "string-select";
+
+            const variants = generateVariants(note, 4);
+
+            variants.forEach(n => {
+                const option = document.createElement("option");
+
+                const freq = noteToFrequency(n);
+
+                option.value = freq; // store freq
+                option.textContent = `${n} (${freq} Hz)`; // show both
+                if (n === note) option.selected = true;
+
+                select.appendChild(option);
+            });
+            container.appendChild(select);
+        });
+
+        /**
+         * collect tuning data
+         * 
+         * return note labels and frequencies
+         */
+        function saveTuning() {
+            const tuning = [];
+
+            for (let i = 6; i >= 1; i--) {
+                const select = document.getElementById("string" + i);
+
+                const selectedOption = select.options[select.selectedIndex];
+
+                tuning.push({
+                    note: selectedOption.textContent,
+                    frequency: parseFloat(select.value)
+                });
+            }
+
+            console.log("Saved tuning: ", tuning);
+
+            alert(tuning.map(t => t.note).join("\n"));
+
+            /*
+                Example output format
+                [
+                    { note: "E2 (82.41 Hz)", frequency: 82.41 },
+                     ...
+                ]
+            */
+        }
+
     // ── API Layer ──────────────────────────────────────────────
+    
+    /**
+     * Makes an http request to the backend using the provided endpoitn
+     * to recieve data
+     * @Param url endpoint to get data from
+     */
+    async function apiGet(url) {
+        const res = await fetch(url);  
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    /**
+     * sends data with an http request
+     * @Param url endpoint to send data to
+     * @Param body message to send
+     */
+    async function apiPost(url, body) {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        return res.json();
+    }
+
+    /**
+     * Grabs presets from the database using apiGet.  Loads them into global variable
+     * and updates screen
+     */
     async function loadPresets() {
         try {
             const presets = await apiGet(ENDPOINTS.presets);
@@ -201,22 +375,6 @@
             console.error(err);
             setTuningState("error", "Failed to load presets");
         }
-    }
-    
-    async function apiGet(url) {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(res.status + " " + res.statusText);
-        return res.json();
-    }
-
-    async function apiPost(url, body) {
-        const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-        });
-        if (!res.ok) throw new Error(res.status + " " + res.statusText);
-        return res.json();
     }
 
     // ── DOM References ─────────────────────────────────────────
@@ -239,6 +397,9 @@
     var tabButtons = document.querySelectorAll(".tab-btn");
     var pages      = document.querySelectorAll(".page");
 
+    /**
+     * Switch between the 2/3 existing pages: Tuner, Logs, Create Tuning
+     */
     function switchTab(targetId) {
         tabButtons.forEach(function (b) { b.classList.toggle("active", b.dataset.page === targetId); });
         pages.forEach(function (p) { p.classList.toggle("visible", p.id === targetId); });
@@ -249,18 +410,27 @@
         }
     }
 
+    /**
+     * 
+     */
     tabButtons.forEach(function (btn) {
         btn.addEventListener("click", function () { switchTab(this.dataset.page); });
     });
 
     // ── Preset / String Grid ───────────────────────────────────
 
+    /**
+     * Adds presets to the web display from the global variable
+     */
     function populatePresets() {
         $presetSelect.innerHTML = PRESETS.map(function (p, i) {
             return '<option value="' + i + '">' + p.name + '</option>';
         }).join("");
     }
 
+    /**
+     * Renders the six notes and frequencies
+     */
     function renderStringGrid() {
         var preset = PRESETS[selectedPresetIndex];
         $stringGrid.innerHTML = STRING_KEYS.map(function (key, i) {
@@ -280,6 +450,9 @@
         });
     }
 
+    /**
+     * Sets the current notes to the ones in the currently selected preset
+     */
     function updateFreqDisplay() {
         var preset = PRESETS[selectedPresetIndex];
         var key = STRING_KEYS[selectedStringIndex];
@@ -332,6 +505,14 @@
 
     // ── Tuning Actions ─────────────────────────────────────────
 
+    /**
+     * Central UI state controller
+     * 
+     * States
+     *      -Idle, active, error
+     * 
+     * Updates UI
+     */
     function setTuningState(state, message) {
         $tuningStatus.className = "tuning-status " + state;
         $tuningStatus.textContent = message;
@@ -340,6 +521,10 @@
         $stopBtn.disabled = !isTuning;
     }
 
+    /**
+     * Triggers backend to start tuning
+     *         - change UI, post frequency, poll backend
+     */
     async function startTuning() {
         var preset = PRESETS[selectedPresetIndex];
         var key = STRING_KEYS[selectedStringIndex];
@@ -366,6 +551,9 @@
         }
     }
 
+    /**
+     * Stop tuning, reset UI
+     */
     async function stopTuning() {
         try {
             var state = await apiPost(ENDPOINTS.tuningStop, {});
@@ -379,32 +567,61 @@
     }
 
     var statePoller = null;
+    var statePollingEnabled = false;
+    var statePollInFlight = false;
 
+    async function pollTuningState() {
+        if (!statePollingEnabled || statePollInFlight) return;
+
+        statePollInFlight = true;
+        try {
+            var state = await apiGet(ENDPOINTS.tuningState);
+            var uiState = state.status === "ACTIVE" ? "active" : state.status === "ERROR" ? "error" : "idle";
+            setTuningState(uiState, state.message || "");
+            if (state.targetHz) $targetFreq.textContent = state.targetHz.toFixed(2);
+            if (state.currentHz != null) {
+                $currentFreq.textContent = state.currentHz.toFixed(2);
+            } else if (uiState !== "active") {
+                $currentFreq.textContent = "--";
+            }
+            updateTuningIndicator(state);
+
+            if (uiState !== "active") {
+                stopPollingState();
+            }
+        } catch (_) { /* keep polling */ }
+        finally {
+            statePollInFlight = false;
+            if (statePollingEnabled) {
+                statePoller = setTimeout(pollTuningState, TUNING_POLL_INTERVAL_MS);
+            }
+        }
+    }
+
+    /**
+     * Starts polling backend tuning every 2s.
+     * Updates UI state and frequency 
+     */ 
     function startPollingState() {
         stopPollingState();
-        statePoller = setInterval(async function () {
-            try {
-                var state = await apiGet(ENDPOINTS.tuningState);
-                var uiState = state.status === "ACTIVE" ? "active" : state.status === "ERROR" ? "error" : "idle";
-                setTuningState(uiState, state.message || "");
-                if (state.targetHz) $targetFreq.textContent = state.targetHz.toFixed(2);
-                if (state.currentHz != null) {
-                    $currentFreq.textContent = state.currentHz.toFixed(2);
-                } else if (uiState !== "active") {
-                    $currentFreq.textContent = "--";
-                }
-                updateTuningIndicator(state);
-                if (uiState !== "active") stopPollingState();
-            } catch (_) { /* keep polling */ }
-        }, 2000);
+        statePollingEnabled = true;
+        pollTuningState();
     }
 
     function stopPollingState() {
-        if (statePoller) { clearInterval(statePoller); statePoller = null; }
+        statePollingEnabled = false;
+        if (statePoller) {
+            clearTimeout(statePoller);
+            statePoller = null;
+        }
     }
 
     // ── Log History ────────────────────────────────────────────
 
+    /**
+     * grabs logs and renders table.
+     * Updates connection status
+     */
     async function refreshLogs() {
         try {
             var logs = await apiGet(ENDPOINTS.skeletonLogs);
@@ -416,6 +633,10 @@
         }
     }
 
+    /**
+     * Handles log table with
+     *  - Empty state, reverse chronological, expand/collapse 
+     */
     function renderLogTable(logs) {
         $logTableContainer.classList.remove("expanded");
         $showMoreBtn.style.display = "none";
@@ -455,12 +676,19 @@
 
     // ── Connection Check ───────────────────────────────────────
 
+    /**
+     * Updates connection indicator in header.
+     * @param {boolean} ok - true if backend reachable
+     */
     function setConnectionStatus(ok) {
         var dot = $connectionStatus.querySelector(".status-dot");
         dot.className = "status-dot " + (ok ? "ok" : "err");
         $connectionStatus.lastChild.textContent = ok ? "Connected" : "Unreachable";
     }
 
+    /**
+     * Checks Backend availiability with TuningState endpoint
+     */
     async function checkConnection() {
         try {
             await apiGet(ENDPOINTS.tuningState);

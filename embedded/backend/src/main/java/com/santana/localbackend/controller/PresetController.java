@@ -3,6 +3,8 @@ package com.santana.localbackend.controller;
 import com.santana.localbackend.model.Preset;
 import com.santana.localbackend.service.PresetService;
 import org.springframework.web.bind.annotation.*;
+import java.util.Optional;
+
 
 import java.util.List;
 
@@ -13,22 +15,40 @@ public class PresetController {
 
     private final PresetService presetService;
 
-    public PresetController(PresetService presetService) {
+    /**
+     * Assigns a presetService to the controller.
+     * @param presetService
+     */
+    public PresetController(PresetService presetService) { 
         this.presetService = presetService;
     }
 
+    /**
+     * Automatically Calls the assigned presetService to get all presets.
+     * @return a list of preset objects
+     */
     @GetMapping
-    public List<Preset> getAllPresets() {
+    public List<Preset> getAllPresets() {                   //Called automatically
         return presetService.getAllPresets();
     }
 
+    /**
+     * gets preset by ID
+     * @param id id of desired preset
+     * @return a single preset object
+     */
     @GetMapping("{id}")
-    public Preset getById(@PathVariable Long id) {
+    public Optional<Preset> getById(@PathVariable Long id) {          //call /api/presets/id
         return presetService.getPresetById(id);
     }
 
+    /**
+     * gets prese by name
+     * @param name name of desired preset
+     * @return a single preset object
+     */
     @GetMapping("/name/{name}")
-    public Preset getByName(@PathVariable String name) {
+    public Optional<Preset> getByName(@PathVariable String name) {   //call api/presets/name/[name]
         return presetService.getPresetByName(name);
     }
 }

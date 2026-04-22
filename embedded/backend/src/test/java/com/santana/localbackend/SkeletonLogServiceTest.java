@@ -25,6 +25,11 @@ class SkeletonLogServiceTest {
     @InjectMocks
     private SkeletonLogService service;
 
+    /**
+     * A new log is created via the service
+     * 
+     * Expect:  Log is passes to repository.save, returned object contains data
+     */
     @Test
     void createLog_persistsToDatabase() {
         SkeletonLog expected = new SkeletonLog("pi-001", "Test message");
@@ -39,6 +44,11 @@ class SkeletonLogServiceTest {
         verify(repository).save(any(SkeletonLog.class));
     }
 
+    /**
+     * Test a new Log is created
+     * 
+     * ExpectL synced flag defaults to false
+     */
     @Test
     void createLog_defaultsSyncedToFalse() {
         SkeletonLog expected = new SkeletonLog("pi-001", "Sync test");
@@ -49,6 +59,11 @@ class SkeletonLogServiceTest {
         assertFalse(saved.getSynced());
     }
 
+    /**
+     * No logs exist in repository
+     * 
+     * Expect: service returns empty list
+     */
     @Test
     void getAllLogs_returnsEmptyListInitially() {
         when(repository.findAll()).thenReturn(Collections.emptyList());
@@ -57,6 +72,11 @@ class SkeletonLogServiceTest {
         assertTrue(logs.isEmpty());
     }
 
+    /**
+     * Test multiple logs exist in repository
+     * 
+     * Expect: service returns all logs, list size matches repository
+     */
     @Test
     void getAllLogs_returnsAllPersistedLogs() {
         SkeletonLog log1 = new SkeletonLog("pi-001", "Log 1");
@@ -68,6 +88,11 @@ class SkeletonLogServiceTest {
         assertEquals(3, logs.size());
     }
 
+    /**
+     * Test multiple logs created sequentially
+     * 
+     * Expect: each saved log recieves unique ID, Id's not reused
+     */
     @Test
     void createLog_assignsGeneratedId() {
         SkeletonLog first = new SkeletonLog("pi-001", "First");
@@ -87,6 +112,11 @@ class SkeletonLogServiceTest {
         assertNotEquals(savedFirst.getId(), savedSecond.getId());
     }
 
+    /**
+     * Test logs exist from multiple devices
+     * 
+     * Expect: service returns all logs, device IDs remain associated
+     */
     @Test
     void createLog_withDifferentDeviceIds_persistsCorrectly() {
         SkeletonLog d1 = new SkeletonLog("pi-001", "Device 1 log");
@@ -102,6 +132,11 @@ class SkeletonLogServiceTest {
         assertEquals(1, deviceOneCount);
     }
 
+    /**
+     * A log with very long message is created
+     * 
+     * Expect: message is stored w/o corruption
+     */
     @Test
     void createLog_withLongMessage_persistsCorrectly() {
         String longMessage = "A".repeat(500);

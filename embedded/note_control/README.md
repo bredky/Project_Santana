@@ -44,8 +44,9 @@ PYTHONPATH=. MOCK_HARDWARE=true uvicorn embedded.core.api:app --host 127.0.0.1 -
 Notes:
 
 - Run this from the repo root, not from `~`
-- `MOCK_HARDWARE=true` avoids requiring the guitar/servo/audio hardware
-- `MOCK_MOTOR=true` keeps live audio pitch detection but disables servo control for manual tuning
+- `MOCK_HARDWARE=true` is the safest local-dev mode. It avoids requiring guitar, microphone, or servo hardware.
+- `MOCK_MOTOR=true` is different: it disables the servo, but it still uses the live audio path for manual tuning.
+- `uvicorn` is a foreground server process, so this terminal should stay occupied until you stop it with `Ctrl-C`.
 - Keep this terminal open while testing
 
 FastAPI sanity check:
@@ -192,3 +193,20 @@ git restore --staged .venv
 2. Start FastAPI on `127.0.0.1:8001`
 3. Start Spring Boot on `127.0.0.1:8081`
 4. Test `/status`, then `/api/tuning/state`, then `/api/tuning/start`
+
+
+PYTHONPATH=. \
+AUDIO_DEVICE_INDEX=0 \
+SERVO_GPIO_PIN=18 \
+uvicorn embedded.core.api:app --host 127.0.0.1 --port 8001
+
+
+PYTHONPATH=. \
+AUDIO_DEVICE_INDEX=0 \
+SERVO_GPIO_PIN=18 \
+PID_KP=0.5 \
+PID_KI=0.1 \
+PID_KD=0.05 \
+uvicorn embedded.core.api:app --host 127.0.0.1 --port 8001
+
+

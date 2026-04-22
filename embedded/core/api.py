@@ -46,5 +46,4 @@ async def stop():
 
 @app.on_event("shutdown")
 async def shutdown_event():
-    # Ensure any background session is halted when the server stops.
     tuner_service.stop()
