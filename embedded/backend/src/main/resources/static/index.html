@@ -460,6 +460,7 @@
         const token = localStorage.getItem("token");
         if (token) headers["Authorization"] = "Bearer " + token;
         const res = await fetch(url, { headers });
+        if (res.status === 401 || res.status === 403) { localStorage.removeItem("token"); window.location.href = "/login.html"; return; }
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
     }
@@ -478,6 +479,7 @@
             headers: headers,
             body: JSON.stringify(body),
         });
+        if (res.status === 401 || res.status === 403) { localStorage.removeItem("token"); window.location.href = "/login.html"; return; }
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
     }
@@ -491,6 +493,7 @@
             headers: headers,
             body: JSON.stringify(body),
         });
+        if (res.status === 401 || res.status === 403) { localStorage.removeItem("token"); window.location.href = "/login.html"; return; }
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
     }
@@ -500,6 +503,7 @@
         const token = localStorage.getItem("token");
         if (token) headers["Authorization"] = "Bearer " + token;
         const res = await fetch(url, { method: "DELETE", headers: headers });
+        if (res.status === 401 || res.status === 403) { localStorage.removeItem("token"); window.location.href = "/login.html"; return; }
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
     }
 
