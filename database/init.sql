@@ -8,12 +8,12 @@ USE santana;
 CREATE TABLE IF NOT EXISTS preset (
     id         BIGINT AUTO_INCREMENT PRIMARY KEY,
     name       VARCHAR(64)  NOT NULL UNIQUE,
-    string_e2  DECIMAL(6,2) NOT NULL,
-    string_a   DECIMAL(6,2) NOT NULL,
-    string_d   DECIMAL(6,2) NOT NULL,
-    string_g   DECIMAL(6,2) NOT NULL,
-    string_b   DECIMAL(6,2) NOT NULL,
-    string_e4  DECIMAL(6,2) NOT NULL,
+    string5    DECIMAL(6,2) NOT NULL,
+    string4    DECIMAL(6,2) NOT NULL,
+    string3    DECIMAL(6,2) NOT NULL,
+    string2    DECIMAL(6,2) NOT NULL,
+    string1    DECIMAL(6,2) NOT NULL,
+    string0    DECIMAL(6,2) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -38,14 +38,14 @@ CREATE TABLE IF NOT EXISTS skeleton_log (
 );
 
 -- Seed Data: Standard tuning presets
-INSERT INTO preset (name, string_e2, string_a, string_d, string_g, string_b, string_e4)
+INSERT INTO preset (name, string5, string4, string3, string2, string1, string0)
 VALUES
   ('E Standard', 82.41, 110.00, 146.83, 196.00, 246.94, 329.63),
   ('Drop D',     73.42, 110.00, 146.83, 196.00, 246.94, 329.63)
 ON DUPLICATE KEY UPDATE
-  string_e2=VALUES(string_e2),
-  string_a=VALUES(string_a),
-  string_d=VALUES(string_d),
-  string_g=VALUES(string_g),
-  string_b=VALUES(string_b),
-  string_e4=VALUES(string_e4);
+  string5=VALUES(string5),
+  string4=VALUES(string4),
+  string3=VALUES(string3),
+  string2=VALUES(string2),
+  string1=VALUES(string1),
+  string0=VALUES(string0);
