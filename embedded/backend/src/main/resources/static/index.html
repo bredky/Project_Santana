@@ -341,7 +341,10 @@
      * @Param url endpoint to get data from
      */
     async function apiGet(url) {
-        const res = await fetch(url);  
+        const headers = {};
+        const token = localStorage.getItem("token");
+        if (token) headers["Authorization"] = "Bearer " + token;
+        const res = await fetch(url, { headers });
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
         return res.json();
     }
@@ -352,9 +355,12 @@
      * @Param body message to send
      */
     async function apiPost(url, body) {
+        const headers = { "Content-Type": "application/json" };
+        const token = localStorage.getItem("token");
+        if (token) headers["Authorization"] = "Bearer " + token;
         const res = await fetch(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: headers,
             body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error(res.status + " " + res.statusText);
