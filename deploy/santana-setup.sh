@@ -145,7 +145,7 @@ MOCK_MOTOR=false
 # List devices: python3 -c "import sounddevice; print(sounddevice.query_devices())"
 # AUDIO_DEVICE_INDEX=3
 
-SERVO_GPIO_PIN=18
+SERVO_GPIO_PIN=24
 
 # ── PID tuning parameters(update hardcoded values to reference this env file) ───────────────────────────────────────────────────
 PID_KP=0.5
