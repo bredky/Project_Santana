@@ -215,8 +215,8 @@
 
     //Global variable to hold presets.  default presets that appear if nothing loads
     let PRESETS = [
-        { name: "E Standard", string_e2: 82.41, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
-        { name: "Drop D",     string_e2: 73.42, string_a: 110.00, string_d: 146.83, string_g: 196.00, string_b: 246.94, string_e4: 329.63 },
+        { name: "E Standard", string5: 82.41, string4: 110.00, string3: 146.83, string2: 196.00, string1: 246.94, string0: 329.63 },
+        { name: "Drop D",     string5: 73.42, string4: 110.00, string3: 146.83, string2: 196.00, string1: 246.94, string0: 329.63 },
     ];
 
     // ── State ──────────────────────────────────────────────────
@@ -725,6 +725,11 @@
     renderStringGrid();
     updateFreqDisplay();
     checkConnection();
+    loadPresets().then(function () {
+        populatePresets();
+        renderStringGrid();
+        updateFreqDisplay();
+    });
 })();
 </script>
 
