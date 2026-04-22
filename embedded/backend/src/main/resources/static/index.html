@@ -15,6 +15,8 @@
         header .status-dot.ok { background: #4caf50; }
         header .status-dot.err { background: #e94560; }
         #connectionStatus { font-size: 0.8rem; color: #aaa; display: flex; align-items: center; }
+        #logoutBtn { background: none; border: 1px solid #555; color: #aaa; font-size: 0.75rem; padding: 0.3rem 0.7rem; border-radius: 4px; cursor: pointer; margin-left: 12px; transition: color 0.15s, border-color 0.15s; }
+        #logoutBtn:hover { color: #e94560; border-color: #e94560; }
 
         /* ── Earless Tabs ───────────────────────────────────── */
         .tab-bar { display: flex; background: #1a1a2e; border-bottom: 1px solid #2a2a4a; padding: 0 2rem; }
@@ -94,7 +96,10 @@
 
 <header>
     <h1>Santana Tuner</h1>
-    <span id="connectionStatus"><span class="status-dot err"></span>Checking...</span>
+    <div style="display:flex; align-items:center;">
+        <span id="connectionStatus"><span class="status-dot err"></span>Checking...</span>
+        <button id="logoutBtn">Logout</button>
+    </div>
 </header>
 
 <nav class="tab-bar">
@@ -858,6 +863,10 @@
     $showMoreBtn.addEventListener("click", function () {
         var expanded = $logTableContainer.classList.toggle("expanded");
         $showMoreBtn.textContent = expanded ? "Show less \u25B4" : "Show more \u25BE";
+    });
+    document.getElementById("logoutBtn").addEventListener("click", function () {
+        localStorage.removeItem("token");
+        window.location.href = "login.html";
     });
 
     // ── Init ───────────────────────────────────────────────────
