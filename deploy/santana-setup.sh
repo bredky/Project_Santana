@@ -145,12 +145,12 @@ MOCK_MOTOR=false
 # List devices: python3 -c "import sounddevice; print(sounddevice.query_devices())"
 # AUDIO_DEVICE_INDEX=3
 
-SERVO_GPIO_PIN=18
+SERVO_GPIO_PIN=24
 
 # ── PID tuning parameters(update hardcoded values to reference this env file) ───────────────────────────────────────────────────
-PID_KP=0.5
-PID_KI=0.1
-PID_KD=0.05
+PID_KP=0.01
+PID_KI=0.001
+PID_KD=0.0
 
 # ── Ports ────────────────────────────────────────────────────────────────────
 # Python Core port — must match core.base-url in application.properties

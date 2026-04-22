@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santana — Sign In</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        header { position: fixed; top: 0; left: 0; right: 0; background: #1a1a2e; padding: 0.8rem 2rem; border-bottom: 2px solid #e94560; }
+        header h1 { font-size: 1.3rem; color: #fff; letter-spacing: 0.5px; }
+
+        .card { background: #1a1a2e; border: 1px solid #2a2a4a; border-radius: 8px; padding: 2rem; width: 100%; max-width: 380px; }
+
+        .tab-bar { display: flex; margin-bottom: 1.5rem; border-bottom: 1px solid #2a2a4a; }
+        .tab-bar button { flex: 1; background: none; border: none; color: #666; font-size: 0.85rem; font-weight: 600; padding: 0.6rem; cursor: pointer; border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s; }
+        .tab-bar button.active { color: #e94560; border-bottom-color: #e94560; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.75rem; color: #888; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-group input { width: 100%; background: #0f0f0f; border: 1px solid #2a2a4a; border-radius: 4px; padding: 0.6rem 0.75rem; color: #e0e0e0; font-size: 0.9rem; }
+        .form-group input:focus { outline: none; border-color: #e94560; }
+
+        .btn-submit { width: 100%; padding: 0.85rem; background: #e94560; color: #fff; border: none; border-radius: 6px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 0.5rem; transition: opacity 0.15s; }
+        .btn-submit:hover { opacity: 0.85; }
+        .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .error-msg { color: #e94560; font-size: 0.8rem; margin-top: 0.75rem; text-align: center; min-height: 1rem; }
+    </style>
+</head>
+<body>
+
+<header><h1>Santana Tuner</h1></header>
+
+<div class="card">
+    <div class="tab-bar">
+        <button id="loginTab" class="active" onclick="showTab('login')">Login</button>
+        <button id="registerTab" onclick="showTab('register')">Register</button>
+    </div>
+
+    <!-- Login -->
+    <div id="loginForm">
+        <div class="form-group">
+            <label>Email</label>
+            <input id="loginEmail" type="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input id="loginPassword" type="password" placeholder="••••••••" />
+        </div>
+        <button class="btn-submit" onclick="login()">Sign In</button>
+    </div>
+
+    <!-- Register -->
+    <div id="registerForm" style="display:none">
+        <div class="form-group">
+            <label>Username</label>
+            <input id="regUsername" type="text" placeholder="your_name" />
+        </div>
+        <div class="form-group">
+            <label>Email</label>
+            <input id="regEmail" type="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input id="regPassword" type="password" placeholder="min 8 characters" />
+        </div>
+        <button class="btn-submit" onclick="register()">Create Account</button>
+    </div>
+
+    <div id="errorMsg" class="error-msg"></div>
+</div>
+
+<script>
+    const REMOTE = "http://128.105.37.145:8080";
+
+    function showTab(tab) {
+        document.getElementById("loginForm").style.display    = tab === "login"    ? "block" : "none";
+        document.getElementById("registerForm").style.display = tab === "register" ? "block" : "none";
+        document.getElementById("loginTab").classList.toggle("active",    tab === "login");
+        document.getElementById("registerTab").classList.toggle("active", tab === "register");
+        document.getElementById("errorMsg").textContent = "";
+    }
+
+    function setError(msg) {
+        document.getElementById("errorMsg").textContent = msg;
+    }
+
+    function onSuccess(data) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("username", data.username);
+        window.location.href = "/";
+    }
+
+    async function login() {
+        const email    = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        if (!email || !password) return setError("Fill in all fields.");
+        try {
+            const res = await fetch(REMOTE + "/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (!res.ok) return setError(data.error || "Login failed.");
+            onSuccess(data);
+        } catch (_) { setError("Could not reach server."); }
+    }
+
+    async function register() {
+        const username = document.getElementById("regUsername").value.trim();
+        const email    = document.getElementById("regEmail").value.trim();
+        const password = document.getElementById("regPassword").value;
+        if (!username || !email || !password) return setError("Fill in all fields.");
+        try {
+            const res = await fetch(REMOTE + "/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, email, password })
+            });
+            const data = await res.json();
+            if (!res.ok) return setError(data.error || "Registration failed.");
+            onSuccess(data);
+        } catch (_) { setError("Could not reach server."); }
+    }
+</script>
+
+</body>
+</html>

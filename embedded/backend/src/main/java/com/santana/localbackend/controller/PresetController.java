@@ -51,4 +51,34 @@ public class PresetController {
     public Optional<Preset> getByName(@PathVariable String name) {   //call api/presets/name/[name]
         return presetService.getPresetByName(name);
     }
+
+    /**
+     * Creates a new preset
+     * @param preset the preset object to save
+     * @return the saved preset with its generated id
+     */
+    @PostMapping
+    public Preset createPreset(@RequestBody Preset preset) {
+        return presetService.savePreset(preset);
+    }
+
+    /**
+     * Updates an existing preset
+     * @param id the preset id
+     * @param preset the updated preset data
+     * @return the updated preset
+     */
+    @PutMapping("{id}")
+    public Preset updatePreset(@PathVariable Long id, @RequestBody Preset preset) {
+        return presetService.updatePreset(id, preset);
+    }
+
+    /**
+     * Deletes a preset by id
+     * @param id the preset id to delete
+     */
+    @DeleteMapping("{id}")
+    public void deletePreset(@PathVariable Long id) {
+        presetService.deletePreset(id);
+    }
 }

@@ -27,4 +27,25 @@ public class PresetService {
     public Optional<Preset> getPresetByName(String name) {
         return repository.findByName(name);
     }
+
+    public Preset savePreset(Preset preset) {
+        return repository.save(preset);
+    }
+
+    public Preset updatePreset(Long id, Preset updated) {
+        Preset existing = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Preset not found: " + id));
+        existing.setName(updated.getName());
+        existing.setString5(updated.getString5());
+        existing.setString4(updated.getString4());
+        existing.setString3(updated.getString3());
+        existing.setString2(updated.getString2());
+        existing.setString1(updated.getString1());
+        existing.setString0(updated.getString0());
+        return repository.save(existing);
+    }
+
+    public void deletePreset(Long id) {
+        repository.deleteById(id);
+    }
 }
