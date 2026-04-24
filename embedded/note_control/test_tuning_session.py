@@ -59,10 +59,12 @@ class FakeThread:
     real thread, keeping tests fast and race-free.
     """
 
-    def __init__(self, target=None, args=(), daemon=None):
+    def __init__(self, target=None, args=(), daemon=None, name=None, **kwargs):
         self.target = target
         self.args = args
         self.daemon = daemon
+        self.name = name
+        self.kwargs = kwargs
         self.started = False       # Set to True when start() is called.
         self.joined_with = None    # Stores the timeout passed to join().
         self._alive = True         # Becomes False after join().
