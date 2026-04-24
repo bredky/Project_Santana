@@ -84,16 +84,18 @@ python-test-job:
   before_script:
     - pip install -r embedded/core/requirements.txt
     - pip install -r embedded/note_control/requirements.txt
+    - pip install pytest pytest-cov
   script:
     - python3 -m embedded.note_control.run_control_test 2>&1 | tee control_results.log
     - python3 -m embedded.note_control.yin_test 2>&1 | tee yin_results.log
     - python3 -m embedded.note_control.FreqToNote_test 2>&1 | tee freqtonote_results.log
+    - python3 -m pytest embedded/note_control/test_tuning_session.py -v --cov=embedded --cov-report=term --cov-report=xml:coverage.xml 2>&1 | tee tuning_session_results.log
+  coverage: '/TOTAL.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
   artifacts:
-    when: always
-    paths:
-      - control_results.log
-      - yin_results.log
-      - freqtonote_results.log
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
 
 # Performs backend unit tests after building the java module.
 java-backend-test-job:
@@ -104,17 +106,18 @@ java-backend-test-job:
   before_script:
     - chmod +x embedded/backend/gradlew
   script:
-    # Run tests through gradle
-    - ./embedded/backend/gradlew --project-dir embedded/backend test
+    # Run tests and generate JaCoCo coverage report.
+    - ./embedded/backend/gradlew --project-dir embedded/backend test jacocoTestReport
   dependencies:
     - java-backend-lint-build-job
+  coverage: '/Total.*?([0-9]{1,3})%/'
   artifacts:
-    when: always
-    paths:
-      - embedded/backend/build/test-results/
-      - embedded/backend/build/reports/tests/
+    reports:
+      coverage_report:
+        coverage_format: jacoco
+        path: embedded/backend/build/reports/jacoco/test/jacocoTestReport.xml
 
-# Performs backend unit tests after building the java module.
+# Performs remote backend unit tests after building the java module.
 java-remote-backend-test-job:
   stage: java_test
   tags:
@@ -123,12 +126,13 @@ java-remote-backend-test-job:
   before_script:
     - chmod +x embedded/remote-backend/gradlew
   script:
-    # Run tests through gradle
-    - ./embedded/remote-backend/gradlew --project-dir embedded/remote-backend test
+    # Run tests and generate JaCoCo coverage report.
+    - ./embedded/remote-backend/gradlew --project-dir embedded/remote-backend test jacocoTestReport
   dependencies:
     - java-remote-backend-lint-build-job
+  coverage: '/Total.*?([0-9]{1,3})%/'
   artifacts:
-    when: always
-    paths:
-      - embedded/remote-backend/build/test-results/
-      - embedded/remote-backend/build/reports/tests/
+    reports:
+      coverage_report:
+        coverage_format: jacoco
+        path: embedded/remote-backend/build/reports/jacoco/test/jacocoTestReport.xml
