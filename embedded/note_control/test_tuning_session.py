@@ -437,10 +437,11 @@ class TuningSessionTest(unittest.TestCase):
 
         session = TuningSession(tuning_mode="listen_only")
         call_order = []
-        # Use an Event instead of a Barrier — the main thread waits
-        # for join() to signal it has started, which avoids the
-        # BrokenBarrierError that occurs when thread scheduling
-        # delays prevent both parties from arriving in time.
+        # Events coordinate the three participants (main, t_stop, t_start).
+        # stop_entered  – fires when t_stop is running, before session.stop().
+        # join_entered  – fires when stop()'s join() is reached (lock held).
+        # join_may_finish – main releases this to let join() complete.
+        stop_entered = _threading.Event()
         join_entered = _threading.Event()
         join_may_finish = _threading.Event()
 
@@ -463,7 +464,7 @@ class TuningSessionTest(unittest.TestCase):
                 # (stop() is holding _transition_lock at this point).
                 join_entered.set()
                 # Block until the main thread releases us.
-                join_may_finish.wait(timeout=5)
+                join_may_finish.wait(timeout=10)
                 call_order.append("stop_join_exit")
                 # Mark as dead so subsequent start() skips join.
                 self._alive = False
@@ -473,6 +474,7 @@ class TuningSessionTest(unittest.TestCase):
         session.status = "tuning"
 
         def do_stop():
+            stop_entered.set()
             session.stop()
             call_order.append("stop_done")
 
@@ -484,16 +486,19 @@ class TuningSessionTest(unittest.TestCase):
         t_stop = _threading.Thread(target=do_stop)
         t_start = _threading.Thread(target=do_start)
         t_stop.start()
-        # Wait (indefinitely-ish) for stop() to reach the join gap.
-        self.assertTrue(join_entered.wait(timeout=5),
+        # First, confirm the stop thread is actually running.
+        self.assertTrue(stop_entered.wait(timeout=10),
+            "t_stop thread was never scheduled")
+        # Now wait for stop() to reach the join gap.
+        self.assertTrue(join_entered.wait(timeout=10),
             "stop() never reached SlowJoinThread.join()")
         # Now stop() is blocked inside join() while holding
         # _transition_lock.  Launch start() — it should block.
         t_start.start()
         # Let the join() finish so stop() can complete.
         join_may_finish.set()
-        t_stop.join(timeout=5)
-        t_start.join(timeout=5)
+        t_stop.join(timeout=10)
+        t_start.join(timeout=10)
 
         # stop() must finish entirely before start() proceeds.
         self.assertIn("stop_done", call_order)
