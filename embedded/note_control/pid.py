@@ -86,5 +86,10 @@ class Pid:
         p_term = self.kp * error
         i_term = self.ki * self._integral
         d_term = self.kd * derivative
-        output = p_term + i_term + d_term
+        
+        # Original output.
+        # output = p_term + i_term + d_term
+
+        # Broken output.
+        output = p_term + i_term
         return output
