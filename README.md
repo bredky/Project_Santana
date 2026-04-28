@@ -71,210 +71,44 @@ Seeded presets:
 #### Class Diagram
 
 ```mermaid
-classDiagram
-    class TuningController {
-        +start(request)
-        +stop()
-        +state()
-    }
+flowchart LR
+    User(["User<br/>Browser"])
+    Guitar(["Guitar"])
 
-    class TuningService {
-        -RestTemplate restTemplate
-        -String coreBaseUrl
-        -TuningState currentState
-        +start(targetHz, stringIndex, stringLabel, presetName)
-        +stop()
-        +getState()
-    }
+    subgraph Pi["Raspberry Pi 5 — Device"]
+        direction LR
+        style Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#000
+        UI["Dashboard<br/>HTML / JS"]
+        LB["Spring Boot · :8081<br/>JWT filter chain"]
+        PC["Python Core · :8001<br/>FastAPI · YIN · PID"]
+        LDB[("Local MySQL<br/>Docker · :3306")]
+        HW{{"USB Audio<br/>Servo (GPIO)"}}
 
-    class TuningState {
-        +Status status
-        +double targetHz
-        +int stringIndex
-        +String stringLabel
-        +String presetName
-        +String message
-        +Double currentHz
-        +Double confidence
-        +String detectedNote
-        +String tuningResult
-        +String hardwareMode
-        +Boolean motorEnabled
-    }
-
-    class PresetController {
-        +getAllPresets()
-        +getById(id)
-        +getByName(name)
-    }
-
-    class PresetService {
-        +getAllPresets()
-        +getPresetById(id)
-        +getPresetByName(name)
-    }
-
-    class SkeletonLogController {
-        +createLog(request)
-        +getAllLogs()
-    }
-
-    class SkeletonLogService {
-        +createLog(deviceId, message)
-        +getAllLogs()
-    }
-
-    class LogSyncScheduler {
-        +syncUnsyncedLogs()
-    }
-
-    class TunerService {
-        +start(target_hz, string_index)
-        +stop()
-        +get_status()
-    }
-
-    class TuningSession {
-        +start(target_hz, string_index)
-        +stop()
-        +get_status()
-        -run_live(string_index)
-        -run_mock(string_index)
-    }
-
-    class FreqToNote {
-        +note_tuned(freq, string_index, confidence)
-    }
-
-    class PWMMotor {
-        +control_step(desired_pitch_hz, measured_pitch_hz)
-        +stop()
-        +reset()
-    }
-
-    class Pid {
-        +step(error, time)
-        +reset()
-    }
-
-    TuningController --> TuningService
-    TuningController --> SkeletonLogService
-    TuningService --> TuningState
-    TuningService --> TunerService : REST /tune /stop /status
-    PresetController --> PresetService
-    SkeletonLogController --> SkeletonLogService
-    LogSyncScheduler --> SkeletonLogService
-    TunerService --> TuningSession
-    TuningSession --> FreqToNote
-    TuningSession --> PWMMotor
-    PWMMotor --> Pid
-```
-
-#### Flowchart
-
-```mermaid
-flowchart TD
-    A[User selects preset and string in dashboard] --> B[POST /api/tuning/start to local backend]
-    B --> C[TuningController validates request and logs start event]
-    C --> D[TuningService forwards target_hz and string_index to Python Core]
-    D --> E[POST /tune to FastAPI]
-    E --> F[TuningSession starts worker thread]
-    F --> G{Runtime mode}
-    G -->|mock| H[Simulate convergence toward target frequency]
-    G -->|listen_only| I[Read live audio and detect pitch]
-    G -->|motor| J[Read live audio and detect pitch]
-    J --> K[PID computes servo command]
-    K --> L[Servo rotates tuning peg]
-    H --> M[Compare current frequency to target]
-    I --> M
-    L --> M
-    M --> N{Within tolerance for enough frames?}
-    N -->|no| O[Update status: flat, sharp, waiting, or out_of_range]
-    O --> P[Frontend polls /api/tuning/state]
-    P --> M
-    N -->|yes| Q[Mark session done]
-    Q --> R[Frontend shows in-tune state]
-```
-
-### System Architecture Diagram
-
-```mermaid
-graph TD
-    UserPhone(("User (Laptop/Phone)"))
-    Guitar(("Electric Guitar"))
-
-    subgraph Cloud_VM ["Remote Linux VM (The Archive)"]
-        style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px, color:#000
-
-        RemoteAPI["Spring Boot API<br/>(Java 21)"]
-        RemoteDB[("Remote MySQL<br/>(Docker)")]
-
-        RemoteAPI -- JDBC --> RemoteDB
+        UI --> LB
+        LB --> LDB
+        LB --> PC
+        PC --> HW
     end
 
-    subgraph Raspberry_Pi ["Raspberry Pi 5 (The Device)"]
-        style Raspberry_Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#000
-
-        subgraph Local_Docker ["Docker Engine"]
-            style Local_Docker fill:#ffffff,stroke:#666,stroke-dasharray: 5 5, color:#000
-            LocalDB[("Local MySQL")]
-        end
-
-        subgraph Java_Manager ["Application B: Manager (Java Spring Boot)"]
-            style Java_Manager fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#000
-
-            LocalWeb["Web Dashboard<br/>(Controllers + Static UI)"]
-            SyncTask["Sync Service<br/>(@Scheduled Task)"]
-            RestClient["REST Client<br/>(RestTemplate)"]
-
-            LocalWeb -- Reads/Writes --> LocalDB
-            LocalWeb -- Triggers --> SyncTask
-            LocalWeb -- Commands --> RestClient
-        end
-
-        subgraph Python_Core ["Application A: Core (Python 3)"]
-            style Python_Core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px,color:#000
-
-            PythonAPI["Internal REST API Server<br/>(FastAPI)"]
-
-            subgraph Motor_Logic ["Motor Control Logic (Closed Loop)"]
-                style Motor_Logic fill:#c8e6c9,stroke:#2e7d32,stroke-width:1px,stroke-dasharray: 5 5,color:#000
-
-                TargetFreq("Target Freq (Hz)")
-                ErrorCalc{"Calculate Error"}
-                PID["PID Controller<br/>(P/I/D Adjustments)"]
-                MotorThrottle["Set Motor Throttle<br/>(gpiozero PWM)"]
-                DSP["Read & Detect Pitch<br/>(YIN / NumPy / sounddevice)"]
-                StopMotor["Stop Motor<br/>(In Tune)"]
-
-                TargetFreq --> ErrorCalc
-                ErrorCalc -- "Error > Tolerance" --> PID
-                PID --> MotorThrottle
-                MotorThrottle -. "Changes Pitch" .-> DSP
-                DSP -- "Current Hz" --> ErrorCalc
-                ErrorCalc -- "Error approx 0" --> StopMotor
-            end
-
-            PythonAPI -- "Start Tuning<br/>{target_hz, string_index}" --> TargetFreq
-        end
-
-        subgraph Peripherals ["Hardware"]
-            style Peripherals fill:#f5f5f5,stroke:#666,color:#000
-            USB_ADC["USB Guitar Cable / Mic Input"]
-            Servo["Continuous Rotation Servo"]
-            ExtPower["5V/3A External Power"]
-        end
-
-        DSP -- "Reads Audio Stream" --> USB_ADC
-        MotorThrottle -- "PWM Signal" --> Servo
-        ExtPower -- "High Current Power" --> Servo
+    subgraph VM["Cloud VM — Archive"]
+        direction LR
+        style VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#000
+        RB["Spring Boot · :8080<br/>Auth · Logs · Device"]
+        RDB[("Remote MySQL<br/>Docker · :3307")]
+        RB --> RDB
     end
 
-    UserPhone -- "1. HTTP GET/POST<br/>(Dashboard)" --> LocalWeb
-    SyncTask -- "2. HTTP POST (JSON)<br/>(Backup Logs)" --> RemoteAPI
-    RestClient -- "3. Local HTTP POST/GET" --> PythonAPI
-    Guitar -- "Audio Input" --> USB_ADC
-    Servo -- "Physically Turns Peg" --> Guitar
+    CI[["GitLab CI/CD<br/>lint → build → test → coverage"]]
+    style CI fill:#fff8e1,stroke:#f57f17,stroke-width:2px,color:#000
+
+    User -->|HTTPS| UI
+    User -->|"POST /api/auth/login"| RB
+    LB -->|"POST /api/logs/sync · 30 s"| RB
+    HW <-->|"audio · torque"| Guitar
+
+    CI -. push artifacts .-> Pi
+    CI -. push artifacts .-> VM
+
 ```
 
 ### Repo Structure
