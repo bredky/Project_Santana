@@ -124,32 +124,42 @@ With `MOCK_MOTOR=true`, the current frequency comes from the live input device a
 
 ## Running Note-Control-Only Scripts
 
-Some older scripts in this folder use local imports and are easiest to run from inside `embedded/note_control`.
+The unit-test scripts use absolute imports (`from embedded.note_control...`)
+and must be invoked as modules from the repo root, matching how CI runs them
+in `python-test-job`.
 
 ### Frequency-to-note unit tests
 
 ```bash
-cd <repo-root>/embedded/note_control
-python3 TestFreqToNote.py
+cd <repo-root>
+python3 -m embedded.note_control.FreqToNote_test
 ```
 
 ### YIN pitch tests
 
 ```bash
-cd <repo-root>/embedded/note_control
-python3 test_yin.py
+cd <repo-root>
+python3 -m embedded.note_control.yin_test
 ```
 
 ### Control tests
 
 ```bash
-cd <repo-root>/embedded/note_control
-python3 run_control_tests.py
+cd <repo-root>
+python3 -m embedded.note_control.run_control_test
+```
+
+### Tuning session tests
+
+```bash
+cd <repo-root>
+python3 -m pytest embedded/note_control/test_tuning_session.py -v
 ```
 
 ### Live microphone pitch test
 
-Requires audio input hardware and `sounddevice`:
+Requires audio input hardware and `sounddevice`. This script uses local
+imports, so run it from inside the package directory:
 
 ```bash
 cd <repo-root>/embedded/note_control
@@ -161,8 +171,8 @@ python3 live_test.py
 Run this only on the target device with the servo actually connected:
 
 ```bash
-cd <repo-root>/embedded/note_control
-python3 run_hardware_tests.py
+cd <repo-root>
+python3 -m embedded.note_control.run_hardware_test
 ```
 
 ## Common Problems
@@ -194,19 +204,5 @@ git restore --staged .venv
 3. Start Spring Boot on `127.0.0.1:8081`
 4. Test `/status`, then `/api/tuning/state`, then `/api/tuning/start`
 
-
-PYTHONPATH=. \
-AUDIO_DEVICE_INDEX=0 \
-SERVO_GPIO_PIN=18 \
-uvicorn embedded.core.api:app --host 127.0.0.1 --port 8001
-
-
-PYTHONPATH=. \
-AUDIO_DEVICE_INDEX=0 \
-SERVO_GPIO_PIN=18 \
-PID_KP=0.5 \
-PID_KI=0.1 \
-PID_KD=0.05 \
-uvicorn embedded.core.api:app --host 127.0.0.1 --port 8001
-
-
+For the canonical Pi-side env vars (audio device, servo GPIO pin, PID gains)
+see `deploy/santana.env`.

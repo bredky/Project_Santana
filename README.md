@@ -196,7 +196,7 @@ Project_11/
     │       │   └── service/
     │       ├── main/resources/
     │       │   ├── application.properties
-    │       │   └── static/       # index.html, login.html, custom_tuning.html
+    │       │   └── static/       # index.html, login.html
     │       └── test/
     │
     └── remote-backend/        # cloud-side Spring Boot backend (auth, log archive, device info)

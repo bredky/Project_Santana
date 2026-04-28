@@ -34,12 +34,6 @@ def audio_callback(indata, frames, time, status):
     # append newest audio at the tail
     buffer[-n:] = new_samples
 
-    #rms_chunk = float(np.sqrt(np.mean(new_samples**2)))
-    #peak_chunk = float(np.max(np.abs(new_samples)))
-    #if peak_chunk > 0.01:
-    #    print("chunk rms/peak:", rms_chunk, peak_chunk, "status:", status)
-    
-
 
 with sd.InputStream(
     device=DEVICE_INDEX,
@@ -51,7 +45,6 @@ with sd.InputStream(
 ):
     print("Listening...")
     while True:
-        #print(np.sqrt(np.mean(buffer**2)))
         frame = buffer.copy()
         rms = np.sqrt(np.mean(frame**2))
 

@@ -58,7 +58,6 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/login.html",
-                                         "/custom_tuning.html",
                                          "/*.css", "/*.js", "/*.ico").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
