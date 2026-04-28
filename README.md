@@ -50,7 +50,11 @@ Automatic guitar tuning on a **Raspberry Pi**: a browser dashboard, live pitch d
 
 ## Demo
 
-Walkthrough with the hardware (live tuning on a real guitar): [`demo/santana-demo.mov`](demo/demo.MOV).
+Walkthrough with the hardware (live tuning on a real guitar). Click the thumbnail to open [`demo/demo.MOV`](demo/demo.MOV).
+
+<p align="center">
+<a href="demo/demo.MOV" title="Play demo video"><img src="demo/demo-thumb.jpg" alt="Santana tuner demo — thumbnail at 0:27 (opens video)" width="720" /></a>
+</p>
 
 ## Quick links
 
@@ -178,7 +182,8 @@ Project_11/
 │   └── init.remote.sql       # remote VM schema (auth, device_info, …)
 │
 ├── demo/
-│   └── santana-demo.mov      # linked from the Demo section above
+│   ├── demo.MOV             # walkthrough video (README thumbnail links here)
+│   └── demo-thumb.jpg       # poster frame at 0:27 for README
 │
 ├── DOCUMENTATION/
 │   ├── BOM.txt
