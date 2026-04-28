@@ -1,3 +1,16 @@
+"""PWM-driven continuous-rotation servo wrapper for the tuning peg.
+
+The :class:`PWMMotor` class glues together the :class:`Pid` controller
+defined in :mod:`embedded.note_control.pid` and the gpiozero ``Servo``
+driver so the live tuning loop can issue a single :meth:`control_step`
+call per frame and let the controller decide how hard to drive the peg.
+
+Imports are guarded so this module can also be imported on dev machines
+that do not have ``gpiozero`` installed; in that case ``Servo`` is set
+to ``None`` and the wrapper degrades to a no-op so unit tests can still
+construct a :class:`PWMMotor` instance.
+"""
+
 import time
 
 try:
@@ -72,6 +85,12 @@ class PWMMotor:
             self.servo.value = control_signal
 
     def stop(self):
+        """Release the servo so it stops drawing current.
+
+        Setting ``servo.value = None`` cuts the PWM signal, which on a
+        continuous-rotation servo is the canonical "no movement" command.
+        Safe to call when no servo is attached (listen-only or mock mode).
+        """
         if self.servo is not None:
             self.servo.value = None
 

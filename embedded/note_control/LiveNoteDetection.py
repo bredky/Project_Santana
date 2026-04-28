@@ -1,3 +1,17 @@
+"""Legacy interactive tuning script kept for manual hardware bring-up.
+
+This file predates :class:`embedded.note_control.string_tuning.TuningSession`
+and is not used by the production FastAPI core. It is retained as a small
+end-to-end demo that can be run directly on a Pi from a shell to validate
+that the audio device and YIN estimator are wired up correctly. It uses
+module-level globals and a blocking ``input()`` prompt, which is why it
+is unsuitable for use behind a web API.
+
+For the production code path see
+:func:`embedded.note_control.string_tuning.create_session` and
+:mod:`embedded.core.api`.
+"""
+
 import sounddevice as sd
 import numpy as np
 import time as ty

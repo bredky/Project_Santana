@@ -1,3 +1,13 @@
+"""Standalone audio + YIN smoke test for manual debugging on a Pi.
+
+Run this file directly to verify that ``sounddevice`` is configured, the
+default microphone is reachable, and :func:`yin_pitch` is producing
+reasonable estimates. The script prints frequency and confidence for
+every loud-enough frame and runs forever — there is no exit condition.
+It is not part of the production code path; the live tuning loop lives
+in :class:`embedded.note_control.string_tuning.TuningSession`.
+"""
+
 import sounddevice as sd
 import numpy as np
 import time as ty
