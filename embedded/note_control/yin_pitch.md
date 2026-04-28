@@ -57,7 +57,7 @@ Return (None, 0.0) when:
 - Tau does not have valid bounds
 
 ## Usage
-Please look at my live_test.py where I used my amp as an audio interface. Note the following
+Please look at `prototypes/note_control/live_test.py` where I used my amp as an audio interface. Run it from `<repo-root>` with `PYTHONPATH=.` so `embedded.note_control` imports resolve (see `embedded/note_control/README.md`). Note the following
 - My amp has a predetermined sampling rate of 44100 hz thus I used that
 - used sound device and numpy to get frames
 - Device index can be found in terminal with python3 -c "import sounddevice as sd; print(sd.query_devices())"
