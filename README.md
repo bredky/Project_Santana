@@ -1,4 +1,4 @@
-# Project Santana
+<div align="center"> # Project Santana </div>
 
 Automatic guitar tuning on a **Raspberry Pi**: a browser dashboard, live pitch detection (YIN), and optional servo control to turn the peg until the string is in tune. A **Spring Boot** backend on the Pi serves the UI and talks to a **FastAPI** Python core; **MySQL** stores presets and logs, with an optional **remote Spring Boot** stack for JWT auth, device registration, and log archive.
 
