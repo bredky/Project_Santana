@@ -26,6 +26,12 @@ __pycache__/
 venv/
 .venv/
 
+# Node / frontend tests
+node_modules/
+coverage/
+.nyc_output/
+*.tsbuildinfo
+
 # IDEs
 .idea/
 .vscode/
@@ -40,3 +46,4 @@ GEMINI.md
 
 # Environment variables
 santana.env
+embedded/remote-backend/build/tmp/compileJava/previous-compilation-data.bin

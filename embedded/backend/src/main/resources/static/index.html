@@ -189,11 +189,17 @@
     </div>
 </div>
 
+<script src="tuner-helpers.js"></script>
 <script>
 (function () {
     "use strict";
 
     if (!localStorage.getItem("token")) window.location.href = "/login.html";
+
+    // Pure helpers (note math, indicator state, log rendering) live in
+    // tuner-helpers.js so they can be unit-tested under Node. Anything that
+    // touches the DOM stays inside this IIFE.
+    const Helpers = window.SantanaTunerHelpers;
 
     // ___Custom_Tuning__________________________________________
 
@@ -201,11 +207,6 @@
          * standard tuning (strign 6 -> 1) 
          */
         const standardTuning = ["E2", "A2", "D3", "G3", "B3", "E4"];
-        /** 
-         * chromatic scale (all 12 tones)
-         */
-        const notes = ["C", "C#", "D", "D#", "E", "F", 
-                        "F#", "G", "G#", "A", "A#", "B"];
         /**
          * Dynamically create dropdowns for each string
          */
@@ -245,56 +246,8 @@
     let editingPresetId = null;
 
     // ____Custom Tuning Functions _____________________
-
-    /**
-         * Convert note to a frequency (ie "E2" -> 82.41)
-         * 
-         * This function implements the fomula: 
-         * f = 440 * 2^((n-69/12))
-         * where n = MIDI note number
-         */
-        function noteToFrequency(note) {
-            const match = note.match(/^([A-G]#?)(\d)$/);
-            if (!match) return null;
-
-            let[_, pitch, octave] = match;
-            octave = parseInt(octave);
-
-            const noteIndex = notes.indexOf(pitch);
-            const midiNumber = noteIndex + (octave + 1) * 12;
-
-            const frequency = 440 * Math.pow(2, (midiNumber - 69) / 12);
-            return parseFloat(frequency.toFixed(2)); // rounded
-        }
-
-        /**
-         * generate note options
-         */
-        function generateVariants(note, stepsDown = 4) {
-            const match = note.match(/^([A-G]#?)(\d)$/);
-            if (!match) return [note];
-
-            let [_, pitch, octave] = match;
-            octave = parseInt(octave);
-
-            let index = notes.indexOf(pitch);
-            let result = [];
-
-            for (let i = 0; i < stepsDown; i++) {
-                let newIndex = index - i;
-                let newOctave = octave;
-
-                if (newIndex < 0) {
-                    newIndex += 12;
-                    newOctave -= 1;
-                }
-
-                result.push(notes[newIndex] + newOctave);
-            }
-
-            return result;
-        }
-
+    // Note math (noteToFrequency, generateVariants) is provided by Helpers
+    // so the same logic is unit-tested in frontend-tests/tuner-helpers.test.mjs.
 
         standardTuning.forEach((note, idx) => {
             const stringNumber = 6 - idx;
@@ -303,12 +256,12 @@
             select.id = "string" + stringNumber;
             select.className = "string-select";
 
-            const variants = generateVariants(note, 4);
+            const variants = Helpers.generateVariants(note, 4);
 
             variants.forEach(n => {
                 const option = document.createElement("option");
 
-                const freq = noteToFrequency(n);
+                const freq = Helpers.noteToFrequency(n);
 
                 option.value = freq; // store freq
                 option.textContent = `${n} (${freq} Hz)`; // show both
@@ -614,39 +567,10 @@
     }
 
     function updateTuningIndicator(state) {
-        var indicatorState = "waiting";
-        var needlePosition = 50;
-        var caption = "Play the string to see tuning direction";
-
-        if (state && state.tuningResult === "waiting_for_signal") {
-            caption = "Play the selected string";
-        } else if (state && state.tuningResult === "out_of_range") {
-            caption = "Detected pitch is out of range";
-        }
-
-        if (state && state.currentHz != null && state.targetHz) {
-            var centsOff = 1200 * Math.log(state.currentHz / state.targetHz) / Math.LN2;
-            if (isFinite(centsOff)) {
-                var clampedCents = Math.max(-50, Math.min(50, centsOff));
-                needlePosition = 50 + clampedCents;
-
-                if (state.tuningResult === "in_tune" || Math.abs(centsOff) < 5) {
-                    indicatorState = "in-tune";
-                    needlePosition = 50;
-                    caption = "In tune";
-                } else if (state.tuningResult === "flat" || centsOff < 0) {
-                    indicatorState = "flat";
-                    caption = "Flat - " + Math.abs(centsOff).toFixed(1) + " cents low";
-                } else if (state.tuningResult === "sharp" || centsOff > 0) {
-                    indicatorState = "sharp";
-                    caption = "Sharp - " + Math.abs(centsOff).toFixed(1) + " cents high";
-                }
-            }
-        }
-
-        $tunerIndicator.className = "tuner-indicator " + indicatorState;
-        $indicatorNeedle.style.left = needlePosition + "%";
-        $indicatorCaption.textContent = caption;
+        var derived = Helpers.deriveTuningIndicator(state);
+        $tunerIndicator.className = "tuner-indicator " + derived.indicatorState;
+        $indicatorNeedle.style.left = derived.needlePercent + "%";
+        $indicatorCaption.textContent = derived.caption;
     }
 
     // ── Tuning Actions ─────────────────────────────────────────
@@ -660,9 +584,10 @@
      * Updates UI
      */
     function setTuningState(state, message) {
-        $tuningStatus.className = "tuning-status " + state;
+        var derived = Helpers.deriveTuningButtonState(state);
+        $tuningStatus.className = "tuning-status " + derived.stateClass;
         $tuningStatus.textContent = message;
-        isTuning = state === "active";
+        isTuning = derived.isTuning;
         $tuneBtn.disabled = isTuning;
         $stopBtn.disabled = !isTuning;
     }
@@ -781,41 +706,17 @@
 
     /**
      * Handles log table with
-     *  - Empty state, reverse chronological, expand/collapse 
+     *  - Empty state, reverse chronological, expand/collapse
      */
     function renderLogTable(logs) {
         $logTableContainer.classList.remove("expanded");
         $showMoreBtn.style.display = "none";
         $showMoreBtn.textContent = "Show more \u25BE";
 
-        if (!logs.length) {
-            $logTableContainer.innerHTML = '<p style="color:#666; font-size:0.85rem;">No logs yet.</p>';
-            return;
-        }
+        $logTableContainer.innerHTML = Helpers.renderLogTableHtml(logs);
 
-        logs = logs.slice().reverse();
-
-        var html = '<table class="log-table"><thead><tr>'
-                 + '<th>ID</th><th>Device</th><th>Message</th><th>Synced</th><th>Time</th>'
-                 + '</tr></thead><tbody>';
-
-        logs.forEach(function (log) {
-            var syncClass = log.synced ? "synced" : "pending";
-            var syncText  = log.synced ? "Synced" : "Pending";
-            var time = log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : "\u2014";
-            html += '<tr>'
-                  + '<td>' + log.id + '</td>'
-                  + '<td>' + (log.deviceId || "") + '</td>'
-                  + '<td>' + (log.message || "") + '</td>'
-                  + '<td><span class="sync-badge ' + syncClass + '">' + syncText + '</span></td>'
-                  + '<td>' + time + '</td>'
-                  + '</tr>';
-        });
-
-        html += '</tbody></table>';
-        $logTableContainer.innerHTML = html;
-
-        if ($logTableContainer.scrollHeight > $logTableContainer.offsetHeight) {
+        if (logs && logs.length
+                && $logTableContainer.scrollHeight > $logTableContainer.offsetHeight) {
             $showMoreBtn.style.display = "block";
         }
     }
