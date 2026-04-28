@@ -23,7 +23,7 @@ Automatic guitar tuning on a **Raspberry Pi**: a browser dashboard, live pitch d
 
 ## Demo
 
-Walkthrough with the hardware (live tuning on a real guitar): [`demo/santana-demo.mov`](demo/demo.mov).
+Walkthrough with the hardware (live tuning on a real guitar): [`demo/santana-demo.mov`](demo/demo.MOV).
 
 ## Quick links
 
