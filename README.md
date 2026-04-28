@@ -10,6 +10,10 @@ Project Santana is a guitar tuning system built around a Raspberry Pi, a servo m
 
 The software has two main parts on the device. The local Java Spring Boot backend serves the dashboard and stores presets and logs in MySQL. The Python FastAPI core handles pitch detection and motor control. A separate remote Spring Boot backend stores synced logs and device registration data.
 
+### Demo
+
+A recorded walkthrough of the assembled tuner — live tuning on a real guitar — is available at [`demo/santana-demo.mov`](demo/santana-demo.mov).
+
 ### Customer
 
 Customer 1: CS506 instructional staff, who require a working full-stack system with a documented architecture, a MySQL database, and a deployable implementation.
