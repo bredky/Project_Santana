@@ -1,4 +1,4 @@
-"""Legacy interactive tuning script kept for manual hardware bring-up.
+"""Legacy interactive tuning prototype kept for manual hardware bring-up.
 
 This file predates :class:`embedded.note_control.string_tuning.TuningSession`
 and is not used by the production FastAPI core. It is retained as a small
@@ -16,8 +16,8 @@ import sounddevice as sd
 import numpy as np
 import time as ty
 
-from yin_pitch import yin_pitch
-from FreqToNote import FreqToNote
+from embedded.note_control.yin_pitch import yin_pitch
+from embedded.note_control.FreqToNote import FreqToNote
 
 SAMPLE_RATE = 44100
 FRAME_SIZE = 4096

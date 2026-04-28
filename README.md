@@ -178,11 +178,15 @@ Project_11/
     │   ├── yin_pitch.py / yin_pitch.md / yin_test.py
     │   ├── FreqToNote.py / FreqToNote_test.py
     │   ├── string_tuning.py
-    │   ├── LiveNoteDetection.py / live_test.py
     │   ├── pid.py
     │   ├── pwm_motor.py
     │   ├── run_control_test.py / run_hardware_test.py / test_tuning_session.py
     │   └── requirements.txt
+    │
+    ├── prototypes/            # proof-of-concept scripts kept out of runtime coverage
+    │   └── note_control/
+    │       ├── live_note_detection.py
+    │       └── live_test.py
     │
     ├── backend/               # local Spring Boot backend (serves dashboard, talks to Python core)
     │   ├── README.md
