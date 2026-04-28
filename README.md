@@ -284,41 +284,20 @@ Startup order:
 4. Wait for the core health endpoint
 5. Start the Spring Boot backend JAR on port `8081`
 
-After startup, the dashboard is available at `http://<pi-ip>:8081/`.
+#### Accessing the dashboard
 
-#### IP Registration (SSH Tunnel + Duo)
+The dashboard runs on the Pi at `http://<PI_STATIC_IP>:8081/`. The Pi is assigned a static IP on the local network so its address does not change between reboots.
 
-The Pi can register its hostname, IP, and dashboard port with the remote backend using `deploy/santana-register-ip.sh`.
-
-```bash
-deploy/santana-register-ip.sh
-```
-
-The script:
-
-- opens a temporary SSH tunnel to the remote host
-- handles password entry with `expect`
-- auto-selects Duo option `1`
-- POSTs the Pi address to `POST /api/device/register`
-- closes the tunnel after registration
-
-After registration, the latest device info can be queried with:
-
-```bash
-curl http://<remote-vm>:8080/api/device/ip
-```
+The remote backend lives on a campus VM and is only reachable through WiscVPN, so both the Pi (for log sync and authentication) and the client device used to log in must have WiscVPN connected.
 
 #### Auto-Start on Boot (systemd)
 
 ```bash
-sudo cp deploy/santana-db.service deploy/santana.service \
-    deploy/santana-register-ip.service /etc/systemd/system/
+sudo cp deploy/santana-db.service deploy/santana.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable santana-db.service santana.service
 sudo systemctl start santana.service
 ```
-
-`santana-register-ip.service` should be started manually after boot so the user can approve the Duo push.
 
 ### Behavior
 
