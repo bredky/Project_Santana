@@ -51,7 +51,6 @@ The Pi and remote VM use similar schemas. The remote schema includes extra table
 |---|---|---|
 | `preset` | Local + remote | Stores named six-string tuning presets such as `E Standard` and `Drop D` |
 | `device_log` | Local + remote | Stores device events that can be synced to the remote backend |
-| `skeleton_log` | Local + remote | Stores local log entries shown on the dashboard |
 | `users` | Remote only | Stores remote user accounts |
 | `device_info` | Remote only | Stores the latest hostname, IP, and port registered by a Pi |
 
@@ -126,17 +125,19 @@ Project_11/
 ├── STYLE.md
 ├── testing.md
 ├── logo.png
-├── get-pi-ip.sh
 │
 ├── database/
-│   ├── init.sql
-│   └── init.remote.sql
+│   ├── init.sql              # local Pi schema
+│   └── init.remote.sql       # remote VM schema (auth, device_info, …)
+│
+├── demo/
+│   └── santana-demo.mov      # linked from the top of this README
 │
 ├── DOCUMENTATION/
+│   ├── BOM.txt
 │   ├── code_review_guide.md
 │   ├── gl-code-quality-report.md
 │   ├── supplementary_reference.md
-│   ├── BOM.txt
 │   └── Sprint Planning/
 │       ├── SPRINT2_PLAN.md
 │       └── SPRINT2_PLAN2.md
@@ -155,85 +156,77 @@ Project_11/
 │   └── santana-troubleshooting-report.docx
 │
 ├── deploy/
-│   ├── santana-setup.sh
-│   ├── santana-startup.sh
-│   ├── santana-register-ip.sh
-│   ├── santana.service
-│   ├── santana-db.service
-│   └── santana-register-ip.service
+│   ├── santana.env           # runtime config (audio, GPIO, PID, ports, DB, REMOTE_BASE_URL)
+│   ├── santana-setup.sh      # one-shot install + JAR build + AppCDS
+│   ├── santana-startup.sh    # bring up DB, Python core, then backend
+│   ├── santana.service       # systemd unit for the app stack
+│   └── santana-db.service    # systemd unit for the local MySQL container
 │
 └── embedded/
     ├── __init__.py
-    ├── docker-compose.yml
-    ├── docker-compose.remote.yml
-    ├── init.remote.sql
+    ├── docker-compose.yml         # local Pi MySQL (mounts ../database/init.sql)
+    ├── docker-compose.remote.yml  # remote VM MySQL + Spring Boot API (mounts ../database/init.remote.sql)
     │
-    ├── core/
-    │   ├── __init__.py
+    ├── core/                  # Python tuning API (FastAPI)
     │   ├── api.py
     │   ├── tuner.py
     │   ├── api.md
     │   └── requirements.txt
     │
-    ├── note_control/
-    │   ├── __init__.py
+    ├── note_control/          # pitch detection + motor control
     │   ├── README.md
-    │   ├── yin_pitch.py
-    │   ├── yin_pitch.md
-    │   ├── FreqToNote.py
-    │   ├── FreqToNote_test.py
+    │   ├── yin_pitch.py / yin_pitch.md / yin_test.py
+    │   ├── FreqToNote.py / FreqToNote_test.py
     │   ├── string_tuning.py
-    │   ├── LiveNoteDetection.py
-    │   ├── live_test.py
+    │   ├── LiveNoteDetection.py / live_test.py
     │   ├── pid.py
     │   ├── pwm_motor.py
-    │   ├── run_control_test.py
-    │   ├── run_hardware_test.py
-    │   ├── test_tuning_session.py
-    │   ├── yin_test.py
+    │   ├── run_control_test.py / run_hardware_test.py / test_tuning_session.py
     │   └── requirements.txt
     │
-    ├── backend/
+    ├── backend/               # local Spring Boot backend (serves dashboard, talks to Python core)
     │   ├── README.md
-    │   ├── build.gradle
-    │   ├── settings.gradle
-    │   ├── gradlew
-    │   ├── gradlew.bat
+    │   ├── build.gradle / settings.gradle / gradlew[.bat]
     │   ├── config/checkstyle/checkstyle.xml
-    │   ├── gradle/wrapper/
     │   └── src/
     │       ├── main/java/com/santana/localbackend/
-    │       │   ├── controller/
+    │       │   ├── controller/   # PresetController, TuningController, SkeletonLogController, …
     │       │   ├── model/
     │       │   ├── repository/
     │       │   └── service/
     │       ├── main/resources/
     │       │   ├── application.properties
-    │       │   └── static/
+    │       │   └── static/       # index.html, login.html, custom_tuning.html
     │       └── test/
     │
-    └── remote-backend/
-        ├── build.gradle
-        ├── settings.gradle
-        ├── gradlew
-        ├── gradlew.bat
+    └── remote-backend/        # cloud-side Spring Boot backend (auth, log archive, device info)
+        ├── build.gradle / settings.gradle / gradlew[.bat]
         ├── config/checkstyle/checkstyle.xml
-        ├── gradle/wrapper/
         └── src/
-            ├── main/java/com/example/demo/
             ├── main/java/com/santana/remotebackend/
-            │   ├── auth/
-            │   ├── device/
-            │   └── logs/
+            │   ├── auth/         # AuthController, JWT filter chain
+            │   ├── device/       # DeviceInfoController
+            │   └── logs/         # DeviceLogController
             ├── main/resources/
             └── test/
 ```
+
+**Top-level layout**
+
+- `database/` — canonical MySQL init scripts for the local Pi DB and the remote VM DB. Both `docker-compose` files mount from here.
+- `demo/` — demo video, linked from the top of this README.
+- `deploy/` — bash scripts and systemd units for first-time setup, manual launch, and auto-start on the Pi.
+- `DOCUMENTATION/` — sprint planning, code review guide, bill of materials, and quality reports.
+- `embedded/` — all on-device code: Java local backend, Python tuning core, and the cloud-side remote backend.
+- `RESEARCH/` — early research reports on signal processing, motor selection, and hardware.
+- `TROUBLESHOOTING/` — diagnostic notes captured during integration.
 
 **Documentation**
 
 - **[Backend setup guide](embedded/backend/README.md)** - Local backend setup, Python Core startup, JAR build, and audio device selection
 - **[Style guide](STYLE.md)** - Naming, commenting, branch naming, and commit conventions
 - **[Research notes](RESEARCH/signal-processing-report.md)** - Signal-processing rationale and related hardware research
+- **[Bill of materials](DOCUMENTATION/BOM.txt)** - Hardware components used in the assembled tuner
 
 ### Deployment / Running on Raspberry Pi
 
