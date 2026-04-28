@@ -6,15 +6,13 @@
 
 </div>
 
-Automatic guitar tuning on a **Raspberry Pi**: a browser dashboard, live pitch detection (YIN), and optional servo control to turn the peg until the string is in tune. A **Spring Boot** backend on the Pi serves the UI and talks to a **FastAPI** Python core; **MySQL** stores presets and logs, with an optional **remote Spring Boot** stack for JWT auth, device registration, and log archive.
-
 <div align="center">
+
+Automatic guitar tuning on a **Raspberry Pi**: a browser dashboard, live pitch detection (YIN), and optional servo control to turn the peg until the string is in tune. A **Spring Boot** backend on the Pi serves the UI and talks to a **FastAPI** Python core; **MySQL** stores presets and logs, with an optional **remote Spring Boot** stack for JWT auth, device registration, and log archive.
 
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/) [![Python](https://img.shields.io/badge/Python-3-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![HTML](https://img.shields.io/badge/HTML-E34F26?style=flat-square&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML) [![CSS](https://img.shields.io/badge/CSS-1572B6?style=flat-square&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS) [![Bash](https://img.shields.io/badge/Bash-4EAA25?style=flat-square&logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 
 [![pipeline status](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/badges/main/pipeline.svg)](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/-/pipelines?ref=main) [![coverage](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/badges/main/coverage.svg)](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/-/pipelines?ref=main)
-
-</div>
 
 ## Table of contents
 
@@ -52,7 +50,7 @@ Automatic guitar tuning on a **Raspberry Pi**: a browser dashboard, live pitch d
 
 Walkthrough with the hardware (live tuning on a real guitar). Click the thumbnail to open [`demo/demo.MOV`](demo/demo.MOV).
 
-<p align="center">
+<p>
 <a href="demo/demo.MOV" title="Play demo video"><img src="demo/demo-thumb.jpg" alt="Santana tuner demo — thumbnail at 0:27 (opens video)" width="720" /></a>
 </p>
 
@@ -410,3 +408,5 @@ Key rules used in this repository:
 - Functions should remain small and focused where practical.
 - Commit messages should be short, imperative, and descriptive.
 - Branch names should use the `feature/...` pattern when creating feature work.
+
+</div>
