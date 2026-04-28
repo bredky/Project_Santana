@@ -162,6 +162,11 @@ Project_11/
 │   ├── santana.service       # systemd unit for the app stack
 │   └── santana-db.service    # systemd unit for the local MySQL container
 │
+├── prototypes/              # proof-of-concept scripts kept out of embedded/ coverage
+│   └── note_control/
+│       ├── live_note_detection.py
+│       └── live_test.py
+│
 └── embedded/
     ├── __init__.py
     ├── docker-compose.yml         # local Pi MySQL (mounts ../database/init.sql)
@@ -182,11 +187,6 @@ Project_11/
     │   ├── pwm_motor.py
     │   ├── run_control_test.py / run_hardware_test.py / test_tuning_session.py
     │   └── requirements.txt
-    │
-    ├── prototypes/            # proof-of-concept scripts kept out of runtime coverage
-    │   └── note_control/
-    │       ├── live_note_detection.py
-    │       └── live_test.py
     │
     ├── backend/               # local Spring Boot backend (serves dashboard, talks to Python core)
     │   ├── README.md
@@ -220,6 +220,7 @@ Project_11/
 - `database/` — canonical MySQL init scripts for the local Pi DB and the remote VM DB. Both `docker-compose` files mount from here.
 - `demo/` — demo video, linked from the top of this README.
 - `deploy/` — bash scripts and systemd units for first-time setup, manual launch, and auto-start on the Pi.
+- `prototypes/` — optional mic/hardware scripts kept outside `embedded/` so they do not affect package coverage; see `embedded/note_control/README.md` for how to run them.
 - `DOCUMENTATION/` — sprint planning, code review guide, bill of materials, and quality reports.
 - `embedded/` — all on-device code: Java local backend, Python tuning core, and the cloud-side remote backend.
 - `RESEARCH/` — early research reports on signal processing, motor selection, and hardware.

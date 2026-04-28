@@ -159,11 +159,12 @@ python3 -m pytest embedded/note_control/test_tuning_session.py -v
 ### Live microphone pitch prototype
 
 Requires audio input hardware and `sounddevice`. This prototype lives
-outside `embedded/` so it does not affect package coverage:
+outside `embedded/` so it does not affect package coverage. Set
+`PYTHONPATH` to the repo root so `embedded.note_control` imports resolve:
 
 ```bash
 cd <repo-root>
-python3 prototypes/note_control/live_test.py
+PYTHONPATH=. python3 prototypes/note_control/live_test.py
 ```
 
 ### Legacy interactive tuning prototype
@@ -172,7 +173,7 @@ This older proof-of-concept loop is also retained outside `embedded/`:
 
 ```bash
 cd <repo-root>
-python3 prototypes/note_control/live_note_detection.py
+PYTHONPATH=. python3 prototypes/note_control/live_note_detection.py
 ```
 
 ### Servo hardware test
