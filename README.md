@@ -322,7 +322,22 @@ sudo systemctl start santana.service
 
 ### Behavior
 
-Basic user flow:
+#### Authentication
+
+1. Visiting `/` with no JWT in `localStorage` redirects the browser to `login.html`.
+2. From the login page, the user can either log in (`POST <remoteBaseUrl>/api/auth/login`) or register (`POST <remoteBaseUrl>/api/auth/register`); a successful response stores the signed JWT and username in `localStorage`.
+3. All subsequent calls to the remote backend carry an `Authorization: Bearer <token>` header. The local backend also validates the token before serving protected endpoints.
+4. The header shows the logged-in username and a **Logout** button. Logout clears `localStorage` and returns to the login page. An expired or invalid token also redirects back to login rather than freezing the UI.
+
+#### Dashboard
+
+After login, the dashboard exposes three tabs in the header:
+
+- **Tuner** — preset and string selection plus the live tuning meter (default tab).
+- **Logs** — local device-log entries with a "synced" / "pending" badge and a manual refresh button.
+- **Custom Tunings** — create, edit, and delete user-defined presets.
+
+#### Tuning a string
 
 1. The dashboard loads presets from `GET /api/presets`.
 2. The user selects a preset and string, then starts tuning from the web UI.
@@ -331,18 +346,28 @@ Basic user flow:
 5. The frontend polls `GET /api/tuning/state` and shows the current frequency and tuning status.
 6. Start and stop actions create local log records, and a scheduler attempts to sync unsynced logs to the remote backend every 30 seconds.
 
-Pitch detection behavior:
+#### Custom Tunings
+
+The Custom Tunings tab lets a logged-in user manage presets beyond the seeded defaults:
+
+- A dropdown lists all existing presets; selecting one populates the editor.
+- The form switches between **Save** (when creating a new preset) and **Update** / **Delete** (when editing an existing one).
+- New presets are saved with `POST /api/presets`, edits with `PUT /api/presets/{id}`, and deletes with `DELETE /api/presets/{id}`.
+- The seeded `E Standard` and `Drop D` presets are protected from edit and delete.
+
+#### Pitch detection behavior
 
 - The YIN algorithm estimates frequency from a rolling audio buffer.
 - `FreqToNote` compares the current frequency against the target string with a tolerance of 5 cents.
 - The system reports `flat`, `sharp`, `in_tune`, `waiting_for_signal`, or `out_of_range`.
 - A note must be detected as in tune for multiple consecutive frames before the session is marked complete.
 
-Failure handling:
+#### Failure handling
 
 - If the Python Core cannot be reached, the local backend moves the tuning state to `ERROR`.
 - If hardware libraries are unavailable, the tuning session falls back to mock or listen-only behavior instead of crashing.
 - If remote log sync fails, logs remain unsynced locally and are retried on the next scheduler run.
+- An expired or invalid JWT triggers a redirect to the login page rather than letting the UI break silently.
 
 ### Standards & Conventions
 
