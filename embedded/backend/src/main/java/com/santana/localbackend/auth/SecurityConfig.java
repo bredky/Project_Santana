@@ -28,10 +28,27 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
 
+    /**
+     * @param jwtFilter the JWT validator inserted in front of Spring's
+     *                  username/password authentication filter
+     */
     public SecurityConfig(JwtAuthenticationFilter jwtFilter) {
         this.jwtFilter = jwtFilter;
     }
 
+    /**
+     * Configure the HTTP security filter chain.
+     *
+     * <p>Static resources (login page, dashboard, JS/CSS) are publicly
+     * served so the browser can load the SPA before the user authenticates.
+     * Everything under {@code /api/**} requires a valid Bearer token; the
+     * rest defaults to {@code permitAll} so unrelated endpoints (e.g.
+     * actuator) can be added without touching this method.</p>
+     *
+     * @param http {@link HttpSecurity} builder provided by Spring Security
+     * @return the configured filter chain
+     * @throws Exception if the filter chain fails to build
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http

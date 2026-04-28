@@ -27,10 +27,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtils jwtUtils;
 
+    /**
+     * @param jwtUtils utility that verifies token signatures and extracts the email claim
+     */
     public JwtAuthenticationFilter(JwtUtils jwtUtils) {
         this.jwtUtils = jwtUtils;
     }
 
+    /**
+     * Validate the {@code Authorization: Bearer} token and, when valid, mark
+     * the request as authenticated by placing a {@link UsernamePasswordAuthenticationToken}
+     * in the {@link SecurityContextHolder}.
+     *
+     * <p>Requests without a token, with a malformed token, or with an
+     * expired/invalid token are passed through unauthenticated — Spring
+     * Security's authorization rules then decide whether to allow them.</p>
+     *
+     * @param request  incoming HTTP request
+     * @param response outgoing HTTP response
+     * @param chain    remaining filter chain
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
