@@ -10,6 +10,10 @@ Project Santana is a guitar tuning system built around a Raspberry Pi, a servo m
 
 The software has two main parts on the device. The local Java Spring Boot backend serves the dashboard and stores presets and logs in MySQL. The Python FastAPI core handles pitch detection and motor control. A separate remote Spring Boot backend stores synced logs and device registration data.
 
+### Demo
+
+A recorded walkthrough of the assembled tuner — live tuning on a real guitar — is available at [`demo/santana-demo.mov`](demo/santana-demo.mov).
+
 ### Customer
 
 Customer 1: CS506 instructional staff, who require a working full-stack system with a documented architecture, a MySQL database, and a deployable implementation.
@@ -47,7 +51,6 @@ The Pi and remote VM use similar schemas. The remote schema includes extra table
 |---|---|---|
 | `preset` | Local + remote | Stores named six-string tuning presets such as `E Standard` and `Drop D` |
 | `device_log` | Local + remote | Stores device events that can be synced to the remote backend |
-| `skeleton_log` | Local + remote | Stores local log entries shown on the dashboard |
 | `users` | Remote only | Stores remote user accounts |
 | `device_info` | Remote only | Stores the latest hostname, IP, and port registered by a Pi |
 
@@ -71,210 +74,44 @@ Seeded presets:
 #### Class Diagram
 
 ```mermaid
-classDiagram
-    class TuningController {
-        +start(request)
-        +stop()
-        +state()
-    }
+flowchart LR
+    User(["User<br/>Browser"])
+    Guitar(["Guitar"])
 
-    class TuningService {
-        -RestTemplate restTemplate
-        -String coreBaseUrl
-        -TuningState currentState
-        +start(targetHz, stringIndex, stringLabel, presetName)
-        +stop()
-        +getState()
-    }
+    subgraph Pi["Raspberry Pi 5 — Device"]
+        direction LR
+        style Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#000
+        UI["Dashboard<br/>HTML / JS"]
+        LB["Spring Boot · :8081<br/>JWT filter chain"]
+        PC["Python Core · :8001<br/>FastAPI · YIN · PID"]
+        LDB[("Local MySQL<br/>Docker · :3306")]
+        HW{{"USB Audio<br/>Servo (GPIO)"}}
 
-    class TuningState {
-        +Status status
-        +double targetHz
-        +int stringIndex
-        +String stringLabel
-        +String presetName
-        +String message
-        +Double currentHz
-        +Double confidence
-        +String detectedNote
-        +String tuningResult
-        +String hardwareMode
-        +Boolean motorEnabled
-    }
-
-    class PresetController {
-        +getAllPresets()
-        +getById(id)
-        +getByName(name)
-    }
-
-    class PresetService {
-        +getAllPresets()
-        +getPresetById(id)
-        +getPresetByName(name)
-    }
-
-    class SkeletonLogController {
-        +createLog(request)
-        +getAllLogs()
-    }
-
-    class SkeletonLogService {
-        +createLog(deviceId, message)
-        +getAllLogs()
-    }
-
-    class LogSyncScheduler {
-        +syncUnsyncedLogs()
-    }
-
-    class TunerService {
-        +start(target_hz, string_index)
-        +stop()
-        +get_status()
-    }
-
-    class TuningSession {
-        +start(target_hz, string_index)
-        +stop()
-        +get_status()
-        -run_live(string_index)
-        -run_mock(string_index)
-    }
-
-    class FreqToNote {
-        +note_tuned(freq, string_index, confidence)
-    }
-
-    class PWMMotor {
-        +control_step(desired_pitch_hz, measured_pitch_hz)
-        +stop()
-        +reset()
-    }
-
-    class Pid {
-        +step(error, time)
-        +reset()
-    }
-
-    TuningController --> TuningService
-    TuningController --> SkeletonLogService
-    TuningService --> TuningState
-    TuningService --> TunerService : REST /tune /stop /status
-    PresetController --> PresetService
-    SkeletonLogController --> SkeletonLogService
-    LogSyncScheduler --> SkeletonLogService
-    TunerService --> TuningSession
-    TuningSession --> FreqToNote
-    TuningSession --> PWMMotor
-    PWMMotor --> Pid
-```
-
-#### Flowchart
-
-```mermaid
-flowchart TD
-    A[User selects preset and string in dashboard] --> B[POST /api/tuning/start to local backend]
-    B --> C[TuningController validates request and logs start event]
-    C --> D[TuningService forwards target_hz and string_index to Python Core]
-    D --> E[POST /tune to FastAPI]
-    E --> F[TuningSession starts worker thread]
-    F --> G{Runtime mode}
-    G -->|mock| H[Simulate convergence toward target frequency]
-    G -->|listen_only| I[Read live audio and detect pitch]
-    G -->|motor| J[Read live audio and detect pitch]
-    J --> K[PID computes servo command]
-    K --> L[Servo rotates tuning peg]
-    H --> M[Compare current frequency to target]
-    I --> M
-    L --> M
-    M --> N{Within tolerance for enough frames?}
-    N -->|no| O[Update status: flat, sharp, waiting, or out_of_range]
-    O --> P[Frontend polls /api/tuning/state]
-    P --> M
-    N -->|yes| Q[Mark session done]
-    Q --> R[Frontend shows in-tune state]
-```
-
-### System Architecture Diagram
-
-```mermaid
-graph TD
-    UserPhone(("User (Laptop/Phone)"))
-    Guitar(("Electric Guitar"))
-
-    subgraph Cloud_VM ["Remote Linux VM (The Archive)"]
-        style Cloud_VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px, color:#000
-
-        RemoteAPI["Spring Boot API<br/>(Java 21)"]
-        RemoteDB[("Remote MySQL<br/>(Docker)")]
-
-        RemoteAPI -- JDBC --> RemoteDB
+        UI --> LB
+        LB --> LDB
+        LB --> PC
+        PC --> HW
     end
 
-    subgraph Raspberry_Pi ["Raspberry Pi 5 (The Device)"]
-        style Raspberry_Pi fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#000
-
-        subgraph Local_Docker ["Docker Engine"]
-            style Local_Docker fill:#ffffff,stroke:#666,stroke-dasharray: 5 5, color:#000
-            LocalDB[("Local MySQL")]
-        end
-
-        subgraph Java_Manager ["Application B: Manager (Java Spring Boot)"]
-            style Java_Manager fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#000
-
-            LocalWeb["Web Dashboard<br/>(Controllers + Static UI)"]
-            SyncTask["Sync Service<br/>(@Scheduled Task)"]
-            RestClient["REST Client<br/>(RestTemplate)"]
-
-            LocalWeb -- Reads/Writes --> LocalDB
-            LocalWeb -- Triggers --> SyncTask
-            LocalWeb -- Commands --> RestClient
-        end
-
-        subgraph Python_Core ["Application A: Core (Python 3)"]
-            style Python_Core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px,color:#000
-
-            PythonAPI["Internal REST API Server<br/>(FastAPI)"]
-
-            subgraph Motor_Logic ["Motor Control Logic (Closed Loop)"]
-                style Motor_Logic fill:#c8e6c9,stroke:#2e7d32,stroke-width:1px,stroke-dasharray: 5 5,color:#000
-
-                TargetFreq("Target Freq (Hz)")
-                ErrorCalc{"Calculate Error"}
-                PID["PID Controller<br/>(P/I/D Adjustments)"]
-                MotorThrottle["Set Motor Throttle<br/>(gpiozero PWM)"]
-                DSP["Read & Detect Pitch<br/>(YIN / NumPy / sounddevice)"]
-                StopMotor["Stop Motor<br/>(In Tune)"]
-
-                TargetFreq --> ErrorCalc
-                ErrorCalc -- "Error > Tolerance" --> PID
-                PID --> MotorThrottle
-                MotorThrottle -. "Changes Pitch" .-> DSP
-                DSP -- "Current Hz" --> ErrorCalc
-                ErrorCalc -- "Error approx 0" --> StopMotor
-            end
-
-            PythonAPI -- "Start Tuning<br/>{target_hz, string_index}" --> TargetFreq
-        end
-
-        subgraph Peripherals ["Hardware"]
-            style Peripherals fill:#f5f5f5,stroke:#666,color:#000
-            USB_ADC["USB Guitar Cable / Mic Input"]
-            Servo["Continuous Rotation Servo"]
-            ExtPower["5V/3A External Power"]
-        end
-
-        DSP -- "Reads Audio Stream" --> USB_ADC
-        MotorThrottle -- "PWM Signal" --> Servo
-        ExtPower -- "High Current Power" --> Servo
+    subgraph VM["Cloud VM — Archive"]
+        direction LR
+        style VM fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#000
+        RB["Spring Boot · :8080<br/>Auth · Logs · Device"]
+        RDB[("Remote MySQL<br/>Docker · :3307")]
+        RB --> RDB
     end
 
-    UserPhone -- "1. HTTP GET/POST<br/>(Dashboard)" --> LocalWeb
-    SyncTask -- "2. HTTP POST (JSON)<br/>(Backup Logs)" --> RemoteAPI
-    RestClient -- "3. Local HTTP POST/GET" --> PythonAPI
-    Guitar -- "Audio Input" --> USB_ADC
-    Servo -- "Physically Turns Peg" --> Guitar
+    CI[["GitLab CI/CD<br/>lint → build → test → coverage"]]
+    style CI fill:#fff8e1,stroke:#f57f17,stroke-width:2px,color:#000
+
+    User -->|HTTPS| UI
+    User -->|"POST /api/auth/login"| RB
+    LB -->|"POST /api/logs/sync · 30 s"| RB
+    HW <-->|"audio · torque"| Guitar
+
+    CI -. push artifacts .-> Pi
+    CI -. push artifacts .-> VM
+
 ```
 
 ### Repo Structure
@@ -288,17 +125,19 @@ Project_11/
 ├── STYLE.md
 ├── testing.md
 ├── logo.png
-├── get-pi-ip.sh
 │
 ├── database/
-│   ├── init.sql
-│   └── init.remote.sql
+│   ├── init.sql              # local Pi schema
+│   └── init.remote.sql       # remote VM schema (auth, device_info, …)
+│
+├── demo/
+│   └── santana-demo.mov      # linked from the top of this README
 │
 ├── DOCUMENTATION/
+│   ├── BOM.txt
 │   ├── code_review_guide.md
 │   ├── gl-code-quality-report.md
 │   ├── supplementary_reference.md
-│   ├── BOM.txt
 │   └── Sprint Planning/
 │       ├── SPRINT2_PLAN.md
 │       └── SPRINT2_PLAN2.md
@@ -317,85 +156,77 @@ Project_11/
 │   └── santana-troubleshooting-report.docx
 │
 ├── deploy/
-│   ├── santana-setup.sh
-│   ├── santana-startup.sh
-│   ├── santana-register-ip.sh
-│   ├── santana.service
-│   ├── santana-db.service
-│   └── santana-register-ip.service
+│   ├── santana.env           # runtime config (audio, GPIO, PID, ports, DB, REMOTE_BASE_URL)
+│   ├── santana-setup.sh      # one-shot install + JAR build + AppCDS
+│   ├── santana-startup.sh    # bring up DB, Python core, then backend
+│   ├── santana.service       # systemd unit for the app stack
+│   └── santana-db.service    # systemd unit for the local MySQL container
 │
 └── embedded/
     ├── __init__.py
-    ├── docker-compose.yml
-    ├── docker-compose.remote.yml
-    ├── init.remote.sql
+    ├── docker-compose.yml         # local Pi MySQL (mounts ../database/init.sql)
+    ├── docker-compose.remote.yml  # remote VM MySQL + Spring Boot API (mounts ../database/init.remote.sql)
     │
-    ├── core/
-    │   ├── __init__.py
+    ├── core/                  # Python tuning API (FastAPI)
     │   ├── api.py
     │   ├── tuner.py
     │   ├── api.md
     │   └── requirements.txt
     │
-    ├── note_control/
-    │   ├── __init__.py
+    ├── note_control/          # pitch detection + motor control
     │   ├── README.md
-    │   ├── yin_pitch.py
-    │   ├── yin_pitch.md
-    │   ├── FreqToNote.py
-    │   ├── FreqToNote_test.py
+    │   ├── yin_pitch.py / yin_pitch.md / yin_test.py
+    │   ├── FreqToNote.py / FreqToNote_test.py
     │   ├── string_tuning.py
-    │   ├── LiveNoteDetection.py
-    │   ├── live_test.py
+    │   ├── LiveNoteDetection.py / live_test.py
     │   ├── pid.py
     │   ├── pwm_motor.py
-    │   ├── run_control_test.py
-    │   ├── run_hardware_test.py
-    │   ├── test_tuning_session.py
-    │   ├── yin_test.py
+    │   ├── run_control_test.py / run_hardware_test.py / test_tuning_session.py
     │   └── requirements.txt
     │
-    ├── backend/
+    ├── backend/               # local Spring Boot backend (serves dashboard, talks to Python core)
     │   ├── README.md
-    │   ├── build.gradle
-    │   ├── settings.gradle
-    │   ├── gradlew
-    │   ├── gradlew.bat
+    │   ├── build.gradle / settings.gradle / gradlew[.bat]
     │   ├── config/checkstyle/checkstyle.xml
-    │   ├── gradle/wrapper/
     │   └── src/
     │       ├── main/java/com/santana/localbackend/
-    │       │   ├── controller/
+    │       │   ├── controller/   # PresetController, TuningController, SkeletonLogController, …
     │       │   ├── model/
     │       │   ├── repository/
     │       │   └── service/
     │       ├── main/resources/
     │       │   ├── application.properties
-    │       │   └── static/
+    │       │   └── static/       # index.html, login.html
     │       └── test/
     │
-    └── remote-backend/
-        ├── build.gradle
-        ├── settings.gradle
-        ├── gradlew
-        ├── gradlew.bat
+    └── remote-backend/        # cloud-side Spring Boot backend (auth, log archive, device info)
+        ├── build.gradle / settings.gradle / gradlew[.bat]
         ├── config/checkstyle/checkstyle.xml
-        ├── gradle/wrapper/
         └── src/
-            ├── main/java/com/example/demo/
             ├── main/java/com/santana/remotebackend/
-            │   ├── auth/
-            │   ├── device/
-            │   └── logs/
+            │   ├── auth/         # AuthController, JWT filter chain
+            │   ├── device/       # DeviceInfoController
+            │   └── logs/         # DeviceLogController
             ├── main/resources/
             └── test/
 ```
+
+**Top-level layout**
+
+- `database/` — canonical MySQL init scripts for the local Pi DB and the remote VM DB. Both `docker-compose` files mount from here.
+- `demo/` — demo video, linked from the top of this README.
+- `deploy/` — bash scripts and systemd units for first-time setup, manual launch, and auto-start on the Pi.
+- `DOCUMENTATION/` — sprint planning, code review guide, bill of materials, and quality reports.
+- `embedded/` — all on-device code: Java local backend, Python tuning core, and the cloud-side remote backend.
+- `RESEARCH/` — early research reports on signal processing, motor selection, and hardware.
+- `TROUBLESHOOTING/` — diagnostic notes captured during integration.
 
 **Documentation**
 
 - **[Backend setup guide](embedded/backend/README.md)** - Local backend setup, Python Core startup, JAR build, and audio device selection
 - **[Style guide](STYLE.md)** - Naming, commenting, branch naming, and commit conventions
 - **[Research notes](RESEARCH/signal-processing-report.md)** - Signal-processing rationale and related hardware research
+- **[Bill of materials](DOCUMENTATION/BOM.txt)** - Hardware components used in the assembled tuner
 
 ### Deployment / Running on Raspberry Pi
 
@@ -446,45 +277,39 @@ Startup order:
 4. Wait for the core health endpoint
 5. Start the Spring Boot backend JAR on port `8081`
 
-After startup, the dashboard is available at `http://<pi-ip>:8081/`.
+#### Accessing the dashboard
 
-#### IP Registration (SSH Tunnel + Duo)
+The dashboard runs on the Pi at `http://<PI_STATIC_IP>:8081/`. The Pi is assigned a static IP on the local network so its address does not change between reboots.
 
-The Pi can register its hostname, IP, and dashboard port with the remote backend using `deploy/santana-register-ip.sh`.
-
-```bash
-deploy/santana-register-ip.sh
-```
-
-The script:
-
-- opens a temporary SSH tunnel to the remote host
-- handles password entry with `expect`
-- auto-selects Duo option `1`
-- POSTs the Pi address to `POST /api/device/register`
-- closes the tunnel after registration
-
-After registration, the latest device info can be queried with:
-
-```bash
-curl http://<remote-vm>:8080/api/device/ip
-```
+The remote backend lives on a campus VM and is only reachable through WiscVPN, so both the Pi (for log sync and authentication) and the client device used to log in must have WiscVPN connected.
 
 #### Auto-Start on Boot (systemd)
 
 ```bash
-sudo cp deploy/santana-db.service deploy/santana.service \
-    deploy/santana-register-ip.service /etc/systemd/system/
+sudo cp deploy/santana-db.service deploy/santana.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable santana-db.service santana.service
 sudo systemctl start santana.service
 ```
 
-`santana-register-ip.service` should be started manually after boot so the user can approve the Duo push.
-
 ### Behavior
 
-Basic user flow:
+#### Authentication
+
+1. Visiting `/` with no JWT in `localStorage` redirects the browser to `login.html`.
+2. From the login page, the user can either log in (`POST <remoteBaseUrl>/api/auth/login`) or register (`POST <remoteBaseUrl>/api/auth/register`); a successful response stores the signed JWT and username in `localStorage`.
+3. All subsequent calls to the remote backend carry an `Authorization: Bearer <token>` header. The local backend also validates the token before serving protected endpoints.
+4. The header shows the logged-in username and a **Logout** button. Logout clears `localStorage` and returns to the login page. An expired or invalid token also redirects back to login rather than freezing the UI.
+
+#### Dashboard
+
+After login, the dashboard exposes three tabs in the header:
+
+- **Tuner** — preset and string selection plus the live tuning meter (default tab).
+- **Logs** — local device-log entries with a "synced" / "pending" badge and a manual refresh button.
+- **Custom Tunings** — create, edit, and delete user-defined presets.
+
+#### Tuning a string
 
 1. The dashboard loads presets from `GET /api/presets`.
 2. The user selects a preset and string, then starts tuning from the web UI.
@@ -493,63 +318,28 @@ Basic user flow:
 5. The frontend polls `GET /api/tuning/state` and shows the current frequency and tuning status.
 6. Start and stop actions create local log records, and a scheduler attempts to sync unsynced logs to the remote backend every 30 seconds.
 
-Pitch detection behavior:
+#### Custom Tunings
+
+The Custom Tunings tab lets a logged-in user manage presets beyond the seeded defaults:
+
+- A dropdown lists all existing presets; selecting one populates the editor.
+- The form switches between **Save** (when creating a new preset) and **Update** / **Delete** (when editing an existing one).
+- New presets are saved with `POST /api/presets`, edits with `PUT /api/presets/{id}`, and deletes with `DELETE /api/presets/{id}`.
+- The seeded `E Standard` and `Drop D` presets are protected from edit and delete.
+
+#### Pitch detection behavior
 
 - The YIN algorithm estimates frequency from a rolling audio buffer.
 - `FreqToNote` compares the current frequency against the target string with a tolerance of 5 cents.
 - The system reports `flat`, `sharp`, `in_tune`, `waiting_for_signal`, or `out_of_range`.
 - A note must be detected as in tune for multiple consecutive frames before the session is marked complete.
 
-Failure handling:
+#### Failure handling
 
 - If the Python Core cannot be reached, the local backend moves the tuning state to `ERROR`.
 - If hardware libraries are unavailable, the tuning session falls back to mock or listen-only behavior instead of crashing.
 - If remote log sync fails, logs remain unsynced locally and are retried on the next scheduler run.
-
-#### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    participant U as User Browser
-    participant LB as Local Spring Boot Backend
-    participant DB as Local MySQL
-    participant PC as Python Core
-    participant HW as Audio/Motor Hardware
-    participant RB as Remote Backend
-
-    U->>LB: GET /
-    LB-->>U: Dashboard HTML/JS
-    U->>LB: GET /api/presets
-    LB->>DB: Read preset rows
-    DB-->>LB: Preset data
-    LB-->>U: Preset JSON
-
-    U->>LB: POST /api/tuning/start
-    LB->>PC: POST /tune {target_hz, string_index}
-    PC-->>LB: state=tuning
-    LB->>DB: Insert local log
-    LB-->>U: ACTIVE state
-
-    loop Poll while tuning
-        U->>LB: GET /api/tuning/state
-        LB->>PC: GET /status
-        PC->>HW: Read audio / optionally move servo
-        HW-->>PC: Current pitch feedback
-        PC-->>LB: current_hz, confidence, tuning_result
-        LB-->>U: Updated tuning state
-    end
-
-    U->>LB: POST /api/tuning/stop or session completes
-    LB->>PC: POST /stop
-    LB->>DB: Insert local stop/completion log
-
-    loop Every 30 seconds
-        LB->>DB: Query unsynced logs
-        LB->>RB: POST /api/logs/sync
-        RB-->>LB: 2xx accepted
-        LB->>DB: Mark logs synced
-    end
-```
+- An expired or invalid JWT triggers a redirect to the login page rather than letting the UI break silently.
 
 ### Standards & Conventions
 

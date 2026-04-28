@@ -116,6 +116,17 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Permissive CORS policy required for browser-based dashboards.
+     *
+     * <p>Allows any origin pattern so the dashboard can be served from the
+     * Pi while talking to the remote API, allows credentials so the
+     * Authorization header survives the cross-origin request, and exposes
+     * the standard REST verbs. Tighten this if the remote API is ever
+     * fronted by a known set of origins.</p>
+     *
+     * @return a {@link CorsConfigurationSource} applied to all paths
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();

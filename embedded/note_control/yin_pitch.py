@@ -1,6 +1,26 @@
+"""YIN-based pitch detection for the embedded tuner.
+
+This module implements the YIN algorithm (de Cheveigne & Kawahara, 2002)
+for estimating the fundamental frequency of a windowed audio frame. YIN
+was chosen over autocorrelation and FFT-based methods because it is more
+robust on plucked-string signals where the fundamental can be quieter
+than the upper harmonics.
+
+The public entry point is :func:`yin_pitch`. The other functions
+(:func:`difference_function`, :func:`cumulative_mean_normalized_difference`,
+:func:`absolute_threshold`, :func:`parabolic_interpolation`,
+:func:`bandpass_filter`) implement the four canonical YIN steps and are
+exported so unit tests can exercise them in isolation.
+
+Returned confidence values are ``1 - cmnd[tau]`` and lie in ``[0, 1]``;
+the consumer (typically :class:`FreqToNote`) thresholds at 0.8 to drop
+noisy frames before they reach the user.
+"""
+
 from math import floor, ceil
 import numpy as np
 from scipy.signal import butter, filtfilt
+
 
 def bandpass_filter(frame, sample_rate, low, high):
     """Butterworth band‑pass filter to isolate expected pitch range."""
