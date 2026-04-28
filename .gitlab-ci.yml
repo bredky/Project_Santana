@@ -7,6 +7,7 @@ stages:
   - python_test
   - java_lint_build
   - java_test
+  - frontend_test
 
 # Runs pylint on project and saves report.
 python-lint-job:   
@@ -140,3 +141,27 @@ java-remote-backend-test-job:
       coverage_report:
         coverage_format: jacoco
         path: embedded/remote-backend/build/reports/jacoco/test/jacocoTestReport.xml
+
+# Runs Node-based unit tests for the static dashboard's pure JS helpers
+# (note math, indicator state, log table rendering).  The helpers live in
+# embedded/backend/src/main/resources/static/tuner-helpers.js and are
+# exercised by frontend-tests/*.test.mjs under Node's built-in test runner.
+# c8 produces a cobertura report so the frontend coverage feeds into the
+# same project-level display as the python/java jobs.
+frontend-test-job:
+  stage: frontend_test
+  tags:
+    - cs506
+  image: node:22-alpine
+  before_script:
+    - npm install --no-audit --no-fund
+  script:
+    - npm run coverage
+  # Matches the "Lines : XX.XX%" line printed by c8's text-summary reporter.
+  coverage: '/Lines\s*:\s*([\d.]+)/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml

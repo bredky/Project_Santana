@@ -1,0 +1,14 @@
+{
+  "name": "santana-frontend-tests",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Frontend test harness for the Santana tuner static assets. Runs the pure helpers extracted from index.html under Node's built-in test runner with c8 for coverage.",
+  "scripts": {
+    "test": "node --test \"frontend-tests/*.test.mjs\"",
+    "coverage": "c8 --reporter=cobertura --reporter=text-summary --reporter=text --include=embedded/backend/src/main/resources/static/tuner-helpers.js --reports-dir=coverage node --test \"frontend-tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "c8": "^10.1.3",
+    "jsdom": "^25.0.1"
+  }
+}
