@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="logo.png" alt="Project Santana logo" width="160" />
+
 <h1 style="font-size: 2.15em; font-weight: 600; margin: 0.35em 0 0.45em; border-bottom: none;">Project Santana</h1>
 
 </div>
@@ -13,6 +15,31 @@ Automatic guitar tuning on a **Raspberry Pi**: a browser dashboard, live pitch d
 [![pipeline status](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/badges/main/pipeline.svg)](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/-/pipelines?ref=main) [![coverage](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/badges/main/coverage.svg)](https://git.doit.wisc.edu/cdis/cs/courses/cs506/sp2026/team/t_11/Project_11/-/pipelines?ref=main)
 
 </div>
+
+## Table of contents
+
+- [Features](#features)
+- [Demo](#demo)
+- [Quick links](#quick-links)
+- [Context](#context)
+- [Specification](#specification)
+  - [Technology Stack](#technology-stack)
+  - [Database](#database)
+  - [Class Diagram](#class-diagram)
+- [Repository structure](#repository-structure)
+- [Deployment / Running on Raspberry Pi](#deployment--running-on-raspberry-pi)
+  - [First-Time Setup](#first-time-setup)
+  - [Running the Stack Manually](#running-the-stack-manually)
+  - [Accessing the dashboard](#accessing-the-dashboard)
+  - [Auto-Start on Boot (systemd)](#auto-start-on-boot-systemd)
+- [Behavior](#behavior)
+  - [Authentication](#authentication)
+  - [Dashboard](#dashboard)
+  - [Tuning a string](#tuning-a-string)
+  - [Custom Tunings](#custom-tunings)
+  - [Pitch detection behavior](#pitch-detection-behavior)
+  - [Failure handling](#failure-handling)
+- [Standards & Conventions](#standards-conventions)
 
 ## Features
 
