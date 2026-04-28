@@ -110,7 +110,9 @@ java-backend-test-job:
     - ./embedded/backend/gradlew --project-dir embedded/backend test jacocoTestReport
   dependencies:
     - java-backend-lint-build-job
-  coverage: '/Total.*?([0-9]{1,3})%/'
+  # Matches the "Total coverage: XX.XX%" line printed by the jacocoTestReport
+  # doLast block in embedded/backend/build.gradle.
+  coverage: '/Total coverage: (\d+(?:\.\d+)?)%/'
   artifacts:
     reports:
       coverage_report:
@@ -130,7 +132,9 @@ java-remote-backend-test-job:
     - ./embedded/remote-backend/gradlew --project-dir embedded/remote-backend test jacocoTestReport
   dependencies:
     - java-remote-backend-lint-build-job
-  coverage: '/Total.*?([0-9]{1,3})%/'
+  # Matches the "Total coverage: XX.XX%" line printed by the jacocoTestReport
+  # doLast block in embedded/remote-backend/build.gradle.
+  coverage: '/Total coverage: (\d+(?:\.\d+)?)%/'
   artifacts:
     reports:
       coverage_report:

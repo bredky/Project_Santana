@@ -44,6 +44,27 @@ jacocoTestReport {
 		xml.required = true
 		html.required = true
 	}
+	// Print a "Total coverage: XX.XX%" line to stdout so GitLab CI's `coverage:`
+	// regex can pick up an aggregate number for this job. JaCoCo's Gradle task
+	// only writes XML/HTML reports by default, so without this nothing is fed
+	// into GitLab's project-level coverage display from the Java backends.
+	doLast {
+		def reportFile = layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml').get().asFile
+		if (!reportFile.exists()) {
+			return
+		}
+		// Strip the DOCTYPE so the parser doesn't try to fetch report.dtd over the network in CI.
+		def xml = reportFile.text.replaceAll(/(?s)<!DOCTYPE[^>]*>/, '')
+		def report = new groovy.xml.XmlSlurper().parseText(xml)
+		def instr = report.counter.find { it.@type == 'INSTRUCTION' }
+		if (instr != null) {
+			def missed = instr.@missed.toString().toInteger()
+			def covered = instr.@covered.toString().toInteger()
+			def total = missed + covered
+			def pct = total > 0 ? (covered * 100.0 / total) : 0
+			println String.format('Total coverage: %.2f%%', pct)
+		}
+	}
 }
 
 checkstyle {
