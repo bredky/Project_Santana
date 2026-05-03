@@ -16,7 +16,7 @@
 
 Project Santana is an **automatic guitar tuner** built on a **Raspberry Pi 5**. A user opens a browser dashboard served by a **Spring Boot** backend on the Pi, logs in with a JWT issued by a **remote Spring Boot** backend on a campus VM, picks a preset (e.g., E Standard), selects a string, and presses **Tune**. The local backend forwards the target frequency to a **FastAPI Python core** which captures audio via USB, runs the **YIN pitch-detection algorithm**, compares the detected pitch to the target via `FreqToNote` (5-cent tolerance), and drives a **continuous-rotation servo** through a **PID controller** until the string reads in-tune for several consecutive frames. Presets and tuning logs persist in **MySQL** (Docker on port 3306 locally, 3307 remotely); a `LogSyncScheduler` pushes unsynced logs to the cloud every 30 seconds.
 
-### Key numbers (memorize)
+### Key numbers (not necessary to memorize)
 
 
 | Thing                                | Value                                            |
@@ -58,6 +58,14 @@ Project Santana is an **automatic guitar tuner** built on a **Raspberry Pi 5**. 
 ### Five SDLC steps actually used
 
 Requirements (GitLab issues / user stories) → Design (mermaid arch diagram, walking skeleton) → Implementation (`feature/*` branches + MRs) → Verification (CI lint/build/test/coverage) → Deployment (`deploy/santana-setup.sh`, `santana-startup.sh`, systemd units).
+
+
+### Code Review Order
+
+First to Last: Sam, Mugdh, Max, Jack, Kyran, Matthew
+
+
+
 
 ---
 
