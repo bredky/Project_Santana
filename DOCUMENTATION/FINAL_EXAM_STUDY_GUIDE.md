@@ -183,7 +183,7 @@ The Pi is reachable on a static LAN IP. The VM is only reachable through WiscVPN
 **Sample answer:** Yes — three:
 
 - `**mock`** (no hardware, simulated convergence) for laptop dev and unit tests; no audio, no servo.
-- `**listen_only**` (real audio, no motor) for manual-tuner mode and bench testing without the servo wired up.
+- `**listen_only`** (real audio, no motor) for manual-tuner mode and bench testing without the servo wired up.
 - `**motor**` (full closed loop, default on Pi) — real audio + PID-driven servo.
 
 Mode is resolved in `TuningSession._resolve_requested_mode()` by checking, in order: explicit argument → `TUNING_MODE` env var → `MOCK_HARDWARE=true` → `MOCK_MOTOR=true` → default `motor`. Aliases (`live`, `full`, `manual`, `monitor`, `adc_only`) collapse to the canonical three. Lets the same JAR/Python code run on a laptop, a bench rig, or the deployed Pi without code changes.
@@ -200,7 +200,7 @@ Mode is resolved in `TuningSession._resolve_requested_mode()` by checking, in or
 2. Tokens are **HMAC-SHA**-signed JWTs (jjwt library) with claims `sub` (email), `username`, `userId`, `iat`, `exp` (default 7 days).
 3. Both backends share a base64-encoded `jwt.secret` so the **local Pi backend** can validate tokens it never minted.
 4. Each backend has a `JwtAuthenticationFilter` (extends `OncePerRequestFilter`) inserted before `UsernamePasswordAuthenticationFilter`. It reads `Authorization: Bearer <token>`, calls `JwtUtils.isValid()`, and on success places a `UsernamePasswordAuthenticationToken` in the `SecurityContextHolder`.
-5. `SecurityConfig` is **stateless** (`SessionCreationPolicy.STATELESS`), CSRF disabled (no cookies), HTTP basic and form login disabled. Static pages are `permitAll`; everything under `/api/*`* is `authenticated`.
+5. `SecurityConfig` is **stateless** (`SessionCreationPolicy.STATELESS`), CSRF disabled (no cookies), HTTP basic and form login disabled. Static pages are `permitAll`; everything under `/api/`** is `authenticated`.
 6. Identical 401 message for bad email vs bad password prevents user enumeration.
 7. `GlobalExceptionHandler` (`@RestControllerAdvice`) converts errors into `{"error": "..."}` JSON.
 
@@ -224,8 +224,8 @@ The remote VM is just `docker compose -f docker-compose.remote.yml up`, which ru
 
 **Sample answer:** Five-stage GitLab CI pipeline (`.gitlab-ci.yml`):
 
-1. `**python_lint*`* — pylint over `embedded/`, JSON code-quality artifact.
-2. `**python_test**` — runs `run_control_test`, `yin_test`, `FreqToNote_test`, and pytest on `test_tuning_session.py` with `pytest-cov` cobertura coverage.
+1. `**python_lint`** — pylint over `embedded/`, JSON code-quality artifact.
+2. `**python_test*`* — runs `run_control_test`, `yin_test`, `FreqToNote_test`, and pytest on `test_tuning_session.py` with `pytest-cov` cobertura coverage.
 3. `**java_lint_build**` — `./gradlew build -x test` on both backends with **Checkstyle**.
 4. `**java_test`** — JUnit 5 + Mockito + MockMvc; uses **H2** in-memory DB; **JaCoCo** for coverage; a `doLast` block prints `Total coverage: XX.XX%` for the GitLab regex.
 5. `**frontend_test`** — Node `--test` runner over `frontend-tests/*.test.mjs` with `c8` cobertura coverage on `tuner-helpers.js`.
@@ -426,7 +426,7 @@ On the Java side, `TuningService.currentState` is `volatile` and methods are `sy
 **Sample answer:** Five sequential stages, all on the `cs506` GitLab group runner:
 
 1. `**python_lint*`* — `python:3.11`, installs core + note_control + pylint-gitlab, runs `pylint --recursive=y embedded/`, emits `codeclimate.json` as a code-quality artifact, `allow_failure: true`.
-2. `**java_lint_build**` — two parallel jobs on `eclipse-temurin:21`, one per backend: `./gradlew build -x test` runs Checkstyle and produces `*.jar` artifacts. `allow_failure: true`.
+2. `**java_lint_build`** — two parallel jobs on `eclipse-temurin:21`, one per backend: `./gradlew build -x test` runs Checkstyle and produces `*.jar` artifacts. `allow_failure: true`.
 3. `**python_test**` — runs three module test scripts and `pytest test_tuning_session.py -v --cov=embedded --cov-report=xml`. Coverage regex `TOTAL.*? (...)%` feeds GitLab.
 4. `**java_test**` — `./gradlew test jacocoTestReport` for both backends. `build.gradle` adds a `doLast` block that prints `Total coverage: XX.XX%`, matched by the GitLab `coverage:` regex; XML feeds the `jacoco` `coverage_report`.
 5. `**frontend_test**` — `node:22-alpine`, `npm install`, `npm run coverage` (Node `--test` + `c8` cobertura). Regex `Lines\s*:\s*([\d.]+)`.
@@ -458,7 +458,7 @@ The split lets us `systemctl restart santana.service` (e.g., to pick up new code
 
 ### B29. How are issues organized in your tracker, and how did your team prioritize? *(20 pts, ~2 min)*
 
-**Sample answer:** All work tracked as GitLab issues #1–#98 (with #71 missing). Labels group by area: `CS506: Backend Dev`, `CS506: Frontend Dev`, `CS506: Database`, `CS506: Architecture`, `CS506: Project Management`, `CS506: Documentation`, `CS506: Research`, `CS506: GenAI`, plus `Priority::`* and `MCP tool-created issue` for AI-assisted backlog generation. We treated `CS506: *` labels as our backlog "epic" axes and Priority labels as the within-axis sort. Sprint planning docs (`DOCUMENTATION/Sprint Planning/SPRINT2_PLAN.md`) explicitly call out dependencies (e.g., **F** depends on **H, I**; **G** depends on **F, C**) and weights, so we never shipped a frontend feature before its backend lift.
+**Sample answer:** All work tracked as GitLab issues #1–#98 (with #71 missing). Labels group by area: `CS506: Backend Dev`, `CS506: Frontend Dev`, `CS506: Database`, `CS506: Architecture`, `CS506: Project Management`, `CS506: Documentation`, `CS506: Research`, `CS506: GenAI`, plus `Priority::`* and `MCP tool-created issue` for AI-assisted backlog generation. We treated `CS506: `* labels as our backlog "epic" axes and Priority labels as the within-axis sort. Sprint planning docs (`DOCUMENTATION/Sprint Planning/SPRINT2_PLAN.md`) explicitly call out dependencies (e.g., **F** depends on **H, I**; **G** depends on **F, C**) and weights, so we never shipped a frontend feature before its backend lift.
 
 ### B30. Did your team build a Walking Skeleton? Describe it. *(20 pts, ~2 min)*
 
@@ -829,11 +829,11 @@ Each of these is an easy 10–20 partial points if you can sketch them in 1–2 
 - **Cents vs Hz tolerance** and the math `f * 2^(c/1200)`.
 - **Confidence-gated motor**: PID only runs when YIN confidence ≥ 0.75.
 - `**hardware_mode` resolution order**: arg → `TUNING_MODE` → `MOCK_HARDWARE` → `MOCK_MOTOR` → default.
-- `**Authorization: Bearer ...*`* flow across both backends with the same shared secret.
-- `**@Scheduled(fixedRate = 30_000)**` for log sync and *why fixedRate* (catch up when behind).
+- `**Authorization: Bearer ...`** flow across both backends with the same shared secret.
+- `**@Scheduled(fixedRate = 30_000)*`* for log sync and *why fixedRate* (catch up when behind).
 - **Eventual consistency** for logs vs **strong consistency** for presets.
-- `**ddl-auto=validate*`* on local backend (safer than `update`/`create`).
-- `**spring-boot-starter-security**` + `OncePerRequestFilter` mechanics.
+- `**ddl-auto=validate`** on local backend (safer than `update`/`create`).
+- `**spring-boot-starter-security*`* + `OncePerRequestFilter` mechanics.
 - `**@RestControllerAdvice**` + `GlobalExceptionHandler` for JSON error shape.
 - **Pydantic vs Bean Validation** — same idea, different language.
 - `**gpiozero.Servo` + `min_pulse_width=0.5 ms, max=2.5 ms, frame_width=20 ms`** for the continuous-rotation servo.
