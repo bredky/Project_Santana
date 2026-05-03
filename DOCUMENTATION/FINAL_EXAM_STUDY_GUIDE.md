@@ -186,9 +186,9 @@ The Pi is reachable on a static LAN IP. The VM is only reachable through WiscVPN
 
 **Sample answer:** Yes — three:
 
-- **`mock`** (no hardware, simulated convergence) for laptop dev and unit tests; no audio, no servo.
-- **`listen_only`** (real audio, no motor) for manual-tuner mode and bench testing without the servo wired up.
-- **`motor`** (full closed loop, default on Pi) — real audio + PID-driven servo.
+- `**mock`** (no hardware, simulated convergence) for laptop dev and unit tests; no audio, no servo.
+- `**listen_only**` (real audio, no motor) for manual-tuner mode and bench testing without the servo wired up.
+- `**motor**` (full closed loop, default on Pi) — real audio + PID-driven servo.
 
 Mode is resolved in `TuningSession._resolve_requested_mode()` by checking, in order: explicit argument → `TUNING_MODE` env var → `MOCK_HARDWARE=true` → `MOCK_MOTOR=true` → default `motor`. Aliases (`live`, `full`, `manual`, `monitor`, `adc_only`) collapse to the canonical three. Lets the same JAR/Python code run on a laptop, a bench rig, or the deployed Pi without code changes.
 
@@ -204,7 +204,7 @@ Mode is resolved in `TuningSession._resolve_requested_mode()` by checking, in or
 2. Tokens are **HMAC-SHA**-signed JWTs (jjwt library) with claims `sub` (email), `username`, `userId`, `iat`, `exp` (default 7 days).
 3. Both backends share a base64-encoded `jwt.secret` so the **local Pi backend** can validate tokens it never minted.
 4. Each backend has a `JwtAuthenticationFilter` (extends `OncePerRequestFilter`) inserted before `UsernamePasswordAuthenticationFilter`. It reads `Authorization: Bearer <token>`, calls `JwtUtils.isValid()`, and on success places a `UsernamePasswordAuthenticationToken` in the `SecurityContextHolder`.
-5. `SecurityConfig` is **stateless** (`SessionCreationPolicy.STATELESS`), CSRF disabled (no cookies), HTTP basic and form login disabled. Static pages are `permitAll`; everything under `/api/**` is `authenticated`.
+5. `SecurityConfig` is **stateless** (`SessionCreationPolicy.STATELESS`), CSRF disabled (no cookies), HTTP basic and form login disabled. Static pages are `permitAll`; everything under `/api/*`* is `authenticated`.
 6. Identical 401 message for bad email vs bad password prevents user enumeration.
 7. `GlobalExceptionHandler` (`@RestControllerAdvice`) converts errors into `{"error": "..."}` JSON.
 
@@ -228,11 +228,11 @@ The remote VM is just `docker compose -f docker-compose.remote.yml up`, which ru
 
 **Sample answer:** Five-stage GitLab CI pipeline (`.gitlab-ci.yml`):
 
-1. **`python_lint`** — pylint over `embedded/`, JSON code-quality artifact.
-2. **`python_test`** — runs `run_control_test`, `yin_test`, `FreqToNote_test`, and pytest on `test_tuning_session.py` with `pytest-cov` cobertura coverage.
-3. **`java_lint_build`** — `./gradlew build -x test` on both backends with **Checkstyle**.
-4. **`java_test`** — JUnit 5 + Mockito + MockMvc; uses **H2** in-memory DB; **JaCoCo** for coverage; a `doLast` block prints `Total coverage: XX.XX%` for the GitLab regex.
-5. **`frontend_test`** — Node `--test` runner over `frontend-tests/*.test.mjs` with `c8` cobertura coverage on `tuner-helpers.js`.
+1. `**python_lint*`* — pylint over `embedded/`, JSON code-quality artifact.
+2. `**python_test**` — runs `run_control_test`, `yin_test`, `FreqToNote_test`, and pytest on `test_tuning_session.py` with `pytest-cov` cobertura coverage.
+3. `**java_lint_build**` — `./gradlew build -x test` on both backends with **Checkstyle**.
+4. `**java_test`** — JUnit 5 + Mockito + MockMvc; uses **H2** in-memory DB; **JaCoCo** for coverage; a `doLast` block prints `Total coverage: XX.XX%` for the GitLab regex.
+5. `**frontend_test`** — Node `--test` runner over `frontend-tests/*.test.mjs` with `c8` cobertura coverage on `tuner-helpers.js`.
 
 Coverage feeds GitLab's project-level coverage badge from all three languages. Issue **#98** drove the final coverage push.
 
@@ -289,7 +289,7 @@ Coverage feeds GitLab's project-level coverage badge from all three languages. I
 
 ### B6. How does your project handle errors and turn them into responses? *(20 pts, ~2 min)*
 
-**Sample answer:** Three layers. **Controller-local** throws `ResponseStatusException` for business-rule violations (`409 Conflict` for duplicate email, `401 Unauthorized` for bad password). **`@RestControllerAdvice`** (`GlobalExceptionHandler`) catches both `ResponseStatusException` and `MethodArgumentNotValidException` and wraps them in a consistent `{"error": "..."}` JSON shape, so clients always get a parseable body instead of Spring's empty default. **Service-internal** failures (e.g., `RestClientException` when the Python Core is unreachable) are caught by the service itself and converted into a `TuningState.ERROR` with a human-readable message — never a 500.
+**Sample answer:** Three layers. **Controller-local** throws `ResponseStatusException` for business-rule violations (`409 Conflict` for duplicate email, `401 Unauthorized` for bad password). `**@RestControllerAdvice`** (`GlobalExceptionHandler`) catches both `ResponseStatusException` and `MethodArgumentNotValidException` and wraps them in a consistent `{"error": "..."}` JSON shape, so clients always get a parseable body instead of Spring's empty default. **Service-internal** failures (e.g., `RestClientException` when the Python Core is unreachable) are caught by the service itself and converted into a `TuningState.ERROR` with a human-readable message — never a 500.
 
 ## Group II — Database
 
@@ -332,7 +332,7 @@ All schema changes go in `init.sql` / `init.remote.sql`; Hibernate is `ddl-auto=
 2. **Browser** stores `{token, username}` in `localStorage` and from then on attaches `Authorization: Bearer <token>` on every fetch.
 3. **Login** is the same minus the create — `BCrypt.matches(rawPwd, user.passwordHash)`; identical error string for bad email or bad password to prevent user enumeration.
 4. **Protected request** — `JwtAuthenticationFilter.doFilterInternal` strips `Bearer` , calls `JwtUtils.isValid(token)` (parses claims and verifies HMAC; expired/tampered → `false`), extracts the email, loads the `User` (remote) or just trusts the email (local Pi), and places the `UsernamePasswordAuthenticationToken` in `SecurityContextHolder`.
-5. `SecurityConfig` says `/api/**` requires `authenticated()`, so missing/bad tokens get `401`.
+5. `SecurityConfig` says `/api/`** requires `authenticated()`, so missing/bad tokens get `401`.
 6. Stateless: no `JSESSIONID`, no CSRF token, no in-memory user list.
 
 ### B12. What is your password storage strategy and why? *(20 pts, ~2 min)*
@@ -429,11 +429,11 @@ On the Java side, `TuningService.currentState` is `volatile` and methods are `sy
 
 **Sample answer:** Five sequential stages, all on the `cs506` GitLab group runner:
 
-1. **`python_lint`** — `python:3.11`, installs core + note_control + pylint-gitlab, runs `pylint --recursive=y embedded/`, emits `codeclimate.json` as a code-quality artifact, `allow_failure: true`.
-2. **`java_lint_build`** — two parallel jobs on `eclipse-temurin:21`, one per backend: `./gradlew build -x test` runs Checkstyle and produces `*.jar` artifacts. `allow_failure: true`.
-3. **`python_test`** — runs three module test scripts and `pytest test_tuning_session.py -v --cov=embedded --cov-report=xml`. Coverage regex `TOTAL.*? (...)%` feeds GitLab.
-4. **`java_test`** — `./gradlew test jacocoTestReport` for both backends. `build.gradle` adds a `doLast` block that prints `Total coverage: XX.XX%`, matched by the GitLab `coverage:` regex; XML feeds the `jacoco` `coverage_report`.
-5. **`frontend_test`** — `node:22-alpine`, `npm install`, `npm run coverage` (Node `--test` + `c8` cobertura). Regex `Lines\s*:\s*([\d.]+)`.
+1. `**python_lint*`* — `python:3.11`, installs core + note_control + pylint-gitlab, runs `pylint --recursive=y embedded/`, emits `codeclimate.json` as a code-quality artifact, `allow_failure: true`.
+2. `**java_lint_build**` — two parallel jobs on `eclipse-temurin:21`, one per backend: `./gradlew build -x test` runs Checkstyle and produces `*.jar` artifacts. `allow_failure: true`.
+3. `**python_test**` — runs three module test scripts and `pytest test_tuning_session.py -v --cov=embedded --cov-report=xml`. Coverage regex `TOTAL.*? (...)%` feeds GitLab.
+4. `**java_test**` — `./gradlew test jacocoTestReport` for both backends. `build.gradle` adds a `doLast` block that prints `Total coverage: XX.XX%`, matched by the GitLab `coverage:` regex; XML feeds the `jacoco` `coverage_report`.
+5. `**frontend_test**` — `node:22-alpine`, `npm install`, `npm run coverage` (Node `--test` + `c8` cobertura). Regex `Lines\s*:\s*([\d.]+)`.
 
 Net effect: every push runs lint + build + test + coverage across three languages, with coverage artifacts visible on the MR.
 
@@ -462,7 +462,7 @@ The split lets us `systemctl restart santana.service` (e.g., to pick up new code
 
 ### B29. How are issues organized in your tracker, and how did your team prioritize? *(20 pts, ~2 min)*
 
-**Sample answer:** All work tracked as GitLab issues #1–#98 (with #71 missing). Labels group by area: `CS506: Backend Dev`, `CS506: Frontend Dev`, `CS506: Database`, `CS506: Architecture`, `CS506: Project Management`, `CS506: Documentation`, `CS506: Research`, `CS506: GenAI`, plus `Priority::*` (including oddball names like both `Priority::0_High` and `Priority::2_High` in GitLab's catalog), and `MCP tool-created issue` for AI-assisted backlog generation. We treated `CS506: *` labels as our backlog "epic" axes and Priority labels as the within-axis sort. Sprint planning docs (`DOCUMENTATION/Sprint Planning/SPRINT2_PLAN.md`) explicitly call out dependencies (e.g., **F** depends on **H, I**; **G** depends on **F, C**) and weights, so we never shipped a frontend feature before its backend lift.
+**Sample answer:** All work tracked as GitLab issues #1–#98 (with #71 missing). Labels group by area: `CS506: Backend Dev`, `CS506: Frontend Dev`, `CS506: Database`, `CS506: Architecture`, `CS506: Project Management`, `CS506: Documentation`, `CS506: Research`, `CS506: GenAI`, plus `Priority::`* (including oddball names like both `Priority::0_High` and `Priority::2_High` in GitLab's catalog), and `MCP tool-created issue` for AI-assisted backlog generation. We treated `CS506: *` labels as our backlog "epic" axes and Priority labels as the within-axis sort. Sprint planning docs (`DOCUMENTATION/Sprint Planning/SPRINT2_PLAN.md`) explicitly call out dependencies (e.g., **F** depends on **H, I**; **G** depends on **F, C**) and weights, so we never shipped a frontend feature before its backend lift.
 
 ### B30. Did your team build a Walking Skeleton? Describe it. *(20 pts, ~2 min)*
 
@@ -490,7 +490,7 @@ The split lets us `systemctl restart santana.service` (e.g., to pick up new code
 
 ### B34. How do you mock external services / dependencies in your tests? *(20 pts, ~2 min)*
 
-**Sample answer:** **Spring**: Mockito-mock `RestTemplate`. `TuningServiceTest` stubs `restTemplate.postForEntity(eq(url + "/tune"), any(), eq(Void.class))` to return a 200, then calls `service.start(...)` and asserts `TuningState.Status == ACTIVE`. For the unhappy path, it stubs the same call to throw `RestClientException` and asserts `Status.ERROR`. **MockMvc + `@WebMvcTest(TuningController.class)`** with `@MockBean TuningService` exercises the controller in isolation without booting Spring Data or MySQL. **JPA tests** use `testRuntimeOnly 'com.h2database:h2'` so JPA queries run against an in-memory H2 instead of MySQL. **Python**: `unittest.mock.patch` for `sounddevice.InputStream`, `gpiozero.Servo`, and `time.sleep`; pre-recorded numpy arrays substitute live audio.
+**Sample answer:** **Spring**: Mockito-mock `RestTemplate`. `TuningServiceTest` stubs `restTemplate.postForEntity(eq(url + "/tune"), any(), eq(Void.class))` to return a 200, then calls `service.start(...)` and asserts `TuningState.Status == ACTIVE`. For the unhappy path, it stubs the same call to throw `RestClientException` and asserts `Status.ERROR`. **MockMvc + `@WebMvcTest(TuningController.class)*`* with `@MockBean TuningService` exercises the controller in isolation without booting Spring Data or MySQL. **JPA tests** use `testRuntimeOnly 'com.h2database:h2'` so JPA queries run against an in-memory H2 instead of MySQL. **Python**: `unittest.mock.patch` for `sounddevice.InputStream`, `gpiozero.Servo`, and `time.sleep`; pre-recorded numpy arrays substitute live audio.
 
 ### B35. How do you measure coverage and what's the workflow? *(20 pts, ~2 min)*
 
@@ -832,15 +832,15 @@ Each of these is an easy 10–20 partial points if you can sketch them in 1–2 
 - **Two-lock model** in `TuningSession` and *why one lock isn't enough*.
 - **Cents vs Hz tolerance** and the math `f * 2^(c/1200)`.
 - **Confidence-gated motor**: PID only runs when YIN confidence ≥ 0.75.
-- **`hardware_mode` resolution order**: arg → `TUNING_MODE` → `MOCK_HARDWARE` → `MOCK_MOTOR` → default.
-- **`Authorization: Bearer ...`** flow across both backends with the same shared secret.
-- **`@Scheduled(fixedRate = 30_000)`** for log sync and *why fixedRate* (catch up when behind).
+- `**hardware_mode` resolution order**: arg → `TUNING_MODE` → `MOCK_HARDWARE` → `MOCK_MOTOR` → default.
+- `**Authorization: Bearer ...*`* flow across both backends with the same shared secret.
+- `**@Scheduled(fixedRate = 30_000)**` for log sync and *why fixedRate* (catch up when behind).
 - **Eventual consistency** for logs vs **strong consistency** for presets.
-- **`ddl-auto=validate`** on local backend (safer than `update`/`create`).
-- **`spring-boot-starter-security`** + `OncePerRequestFilter` mechanics.
-- **`@RestControllerAdvice`** + `GlobalExceptionHandler` for JSON error shape.
+- `**ddl-auto=validate*`* on local backend (safer than `update`/`create`).
+- `**spring-boot-starter-security**` + `OncePerRequestFilter` mechanics.
+- `**@RestControllerAdvice**` + `GlobalExceptionHandler` for JSON error shape.
 - **Pydantic vs Bean Validation** — same idea, different language.
-- **`gpiozero.Servo`** + **`min_pulse_width=0.5 ms, max=2.5 ms, frame_width=20 ms`** for the continuous-rotation servo.
+- `**gpiozero.Servo`** + `**min_pulse_width=0.5 ms, max=2.5 ms, frame_width=20 ms**` for the continuous-rotation servo.
 
 ---
 
